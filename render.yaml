@@ -3,7 +3,7 @@ services:
     name: civicsense-complaint-classifier
     runtime: python
     plan: free
-    buildCommand: python -c "from zipfile import ZipFile; ZipFile('CivicSense-Complaint-Classifier-betterstack.zip').extractall('app_bundle')" && pip install -r app_bundle/CivicSense-Complaint-Classifier/requirements.txt
+    buildCommand: python -c "from zipfile import ZipFile; ZipFile('CivicSense-Complaint-Classifier-ai-upgrade.zip').extractall('app_bundle')" && pip install -r app_bundle/CivicSense-Complaint-Classifier/requirements.txt
     startCommand: cd app_bundle/CivicSense-Complaint-Classifier && gunicorn --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT app:app
     healthCheckPath: /health
     envVars:
