@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+work/
+outputs/
+data/complaints.db
+data/complaints.db-shm
+data/complaints.db-wal
+data/civicsense_accounts.sqlite
+data/civicsense_accounts.sqlite-shm
+data/civicsense_accounts.sqlite-wal
+app_bundle/

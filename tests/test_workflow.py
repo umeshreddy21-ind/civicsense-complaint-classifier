@@ -1,0 +1,405 @@
+"""Application behavior tests; fixtures here are not model-evaluation data."""
+
+import io
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import pandas as pd
+from PIL import Image
+from sqlalchemy import select
+from werkzeug.security import check_password_hash
+
+from app import create_app
+from database import Complaint, User, db
+from email_preview import PREVIEW_NOTICE, PREVIEW_STATUS
+from prepare_dataset import prepare_rows
+from routing import DEPARTMENT_EMAILS, route_for_category
+
+
+ROOT = Path(__file__).resolve().parents[1]
+_TEST_APPS = []
+SUPPORTED_LABELS = (
+    "water_supply", "sanitation", "roads", "electricity", "street_lighting",
+    "transport", "drainage", "certificates", "public_health", "welfare",
+)
+
+
+class StubClassifier:
+    ready = True
+    category_labels = SUPPORTED_LABELS
+
+    def __init__(self, category="sanitation", accepted=True):
+        self.category = category
+        self.accepted = accepted
+
+    def predict(self, text):
+        if not self.accepted:
+            return {"accepted": False, "status": "rejected", "message": "This description is outside supported civic services."}
+        dept = {
+            "water_supply": "Water Supply Department", "sanitation": "Sanitation Department",
+            "roads": "Roads Department", "electricity": "Electricity Department",
+            "street_lighting": "Electricity Department", "transport": "Transport Department",
+            "drainage": "Drainage Department", "certificates": "General Services Department",
+            "public_health": "Public Health Department", "welfare": "Welfare Department",
+        }.get(self.category, "General Services Department")
+        return {
+            "accepted": True,
+            "status": "accepted",
+            "assessment": "Validation-based demonstration prediction.",
+            "category": {"value": self.category, "confidence": 0.72, "confidence_level": "Moderate confidence"},
+            "department": {"value": dept, "confidence": 0.66, "confidence_level": "Moderate confidence"},
+            "urgency": {"value": "medium", "confidence": 0.61, "confidence_level": "Moderate confidence"},
+        }
+
+
+def create_test_app(directory, *, classifier=None, csrf=False):
+    app = create_app(
+        {
+            "TESTING": True,
+            "SECRET_KEY": "test-secret-key-that-is-at-least-32-characters-long",
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
+            "WTF_CSRF_ENABLED": csrf,
+        },
+        classifier=classifier or StubClassifier(),
+    )
+    _TEST_APPS.append(app)
+    return app
+
+
+def register(client, email="person@example.test", *, password="correct horse battery staple"):
+    return client.post("/register", data={
+        "full_name": "Test Person", "email": email, "phone_number": "555-0100",
+        "password": password, "profile_consent": "yes",
+    })
+
+
+def complaint_form(description="The bins have not been collected for four days."):
+    return {
+        "complaint_description": description,
+        "district": "North District", "city": "Example City", "area": "Parkside",
+        "street_address": "12 Sample Road", "landmark": "Near the park",
+        "complaint_consent": "yes",
+    }
+
+
+class WorkflowTests(unittest.TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        for test_app in _TEST_APPS:
+            try:
+                with test_app.app_context():
+                    db.session.remove()
+                    for engine in db.engines.values():
+                        engine.dispose()
+            except Exception:
+                pass
+        _TEST_APPS.clear()
+        super().tearDownClass()
+
+    def test_conversion_uses_gloss_and_excludes_untranslated_tamil(self):
+        records = [
+            ["English street issue", "English street issue", "English street issue", "english", "roads", "Roads Department", "low", "service_delay", "train"],
+            ["குப்பை எடுக்கவில்லை", "குப்பை எடுக்கவில்லை", "Garbage was not collected", "tamil", "sanitation", "Sanitation Department", "high", "public_hazard", "train"],
+            ["kuppai edukkala", "kuppai edukkala", "Garbage has not been collected", "tanglish", "sanitation", "Sanitation Department", "medium", "service_delay", "train"],
+            ["bus late ah", "bus late ah", "The bus is late", "code_mixed", "transport", "Transport Department", "medium", "service_delay", "test"],
+            ["தண்ணீர் இல்லை", "தண்ணீர் இல்லை", "தண்ணீர் இல்லை", "tamil", "water_supply", "Water Supply Department", "high", "service_failure", "train"],
+        ]
+        columns = ["raw_text", "normalized_text", "english_gloss", "language_type", "category", "department", "urgency", "severity", "split"]
+        prepared, report, _ = prepare_rows(pd.DataFrame(records, columns=columns))
+        self.assertEqual(len(prepared), 4)
+        tanglish = prepared[prepared["original_language"] == "tanglish"].iloc[0]
+        self.assertEqual(tanglish["complaint_text_en"], "Garbage has not been collected")
+        self.assertEqual(report["exclusion_reasons"].get("translation_contains_tamil_script"), 1)
+        self.assertTrue(report["validation_passed"])
+
+    def test_homepage_copy_preview_only_and_rejection(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            home = client.get("/")
+            self.assertEqual(home.status_code, 200)
+            self.assertEqual(home.headers["X-Content-Type-Options"], "nosniff")
+            self.assertEqual(home.headers["X-Frame-Options"], "DENY")
+            self.assertIn("frame-ancestors 'none'", home.headers["Content-Security-Policy"])
+            self.assertIn("script-src 'self'", home.headers["Content-Security-Policy"])
+            self.assertIn(b"Smarter classification for better civic services.", home.data)
+            self.assertIn(b"Natural Language Processing and machine learning", home.data)
+            self.assertIn(b"Independent Student Project", home.data)
+            for removed in (b"Built for learning.", b"This site is not connected to a government office", b"Your text is used to generate this preview and is not saved to complaint history.", b"AI suggestions are for demonstration only.", b"Please review them before using them."):
+                self.assertNotIn(removed, home.data)
+            response = client.post("/submit", data={"complaint_text": "Garbage has not been collected for four days."})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"PREVIEW ONLY", response.data)
+            self.assertIn(b"Sanitation Department", response.data)
+            with app.app_context():
+                self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
+
+            reject_app = create_test_app(directory, classifier=StubClassifier(accepted=False))
+            rejected = reject_app.test_client().post("/submit", data={"complaint_text": "I cannot reset my bank application password."})
+            self.assertEqual(rejected.status_code, 200)
+            self.assertIn(b"outside supported civic services", rejected.data)
+            self.assertNotIn(b"Predicted urgency", rejected.data)
+
+    def test_registration_login_password_hash_duplicate_and_profile(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            response = register(client)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers["Location"], "/dashboard")
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "person@example.test"))
+                self.assertTrue(check_password_hash(user.password_hash, "correct horse battery staple"))
+                self.assertNotEqual(user.password_hash, "correct horse battery staple")
+                self.assertTrue(user.profile_consent_at)
+            self.assertIn(b"Hello, Test.", client.get("/dashboard").data)
+            duplicate_client = app.test_client()
+            self.assertEqual(duplicate_client.post("/register", data={"full_name":"Other","email":"person@example.test","password":"long enough password","profile_consent":"yes"}).status_code, 200)
+            client.post("/logout")
+            bad = client.post("/login", data={"email":"person@example.test","password":"not correct"})
+            self.assertEqual(bad.status_code, 200)
+            self.assertIn(b"Email or password is incorrect", bad.data)
+            good = client.post("/login", data={"email":"person@example.test","password":"correct horse battery staple"})
+            self.assertEqual(good.status_code, 302)
+            updated = client.post("/profile", data={"full_name":"Updated Person", "phone_number":"555-0101"})
+            self.assertEqual(updated.status_code, 302)
+            self.assertIn(b"Updated Person", client.get("/profile").data)
+
+    def test_registration_requires_consent_and_strong_password(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            no_consent = client.post("/register", data={"full_name":"A Person", "email":"a@example.test", "password":"correct horse battery staple"})
+            self.assertEqual(no_consent.status_code, 200)
+            self.assertIn(b"Consent is required", no_consent.data)
+            short_password = client.post("/register", data={"full_name":"A Person", "email":"a@example.test", "password":"short", "profile_consent":"yes"})
+            self.assertIn(b"between 12 and 256", short_password.data)
+            with app.app_context():
+                self.assertEqual(db.session.scalar(select(db.func.count(User.user_id))), 0)
+
+    def test_complaint_creation_history_and_email_preview_are_private_and_not_sent(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            register(client)
+            response = client.post("/complaints/new", data=complaint_form())
+            self.assertEqual(response.status_code, 302)
+            detail_url = response.headers["Location"]
+            detail = client.get(detail_url)
+            self.assertEqual(detail.status_code, 200)
+            self.assertIn(b"CS-", detail.data)
+            with app.app_context():
+                complaint = db.session.scalar(select(Complaint))
+                self.assertEqual(complaint.category, "sanitation")
+                self.assertEqual(complaint.email_recipient, "sanitation@civicsense.example")
+                self.assertEqual(complaint.email_routing_status, PREVIEW_STATUS)
+                self.assertIn("No email has been sent", complaint.email_preview)
+                self.assertIn(complaint.complaint_description, complaint.email_preview)
+                self.assertIsNotNone(complaint.consent_complaint_at)
+            self.assertIn(b"sanitation@civicsense.example", detail.data)
+            history = client.get("/history")
+            self.assertIn(b"CS-", history.data)
+            email = client.get(detail_url + "/email-preview")
+            self.assertEqual(email.status_code, 200)
+            self.assertIn(PREVIEW_NOTICE.encode(), email.data)
+            self.assertIn(b"DEMO ONLY", email.data)
+
+    def test_user_history_and_complaint_detail_are_owner_scoped(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            owner = app.test_client()
+            register(owner, "owner@example.test")
+            response = owner.post("/complaints/new", data=complaint_form())
+            complaint_url = response.headers["Location"]
+            other = app.test_client()
+            register(other, "other@example.test")
+            self.assertEqual(other.get(complaint_url).status_code, 404)
+            self.assertNotIn(b"CS-", other.get("/history").data)
+            self.assertEqual(other.get(complaint_url + "/email-preview").status_code, 404)
+            owner.post("/logout")
+            self.assertEqual(owner.get(complaint_url).status_code, 302)
+
+    def test_sqlalchemy_file_storage_persists_across_app_restarts(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            sqlite_path = (Path(directory) / "persistent.sqlite").as_posix()
+            uri = f"sqlite:///{sqlite_path}"
+            app1 = create_app(
+                {"TESTING":True, "SECRET_KEY":"persistent-test-secret-key-long-enough-32", "SQLALCHEMY_DATABASE_URI":uri, "WTF_CSRF_ENABLED":False},
+                classifier=StubClassifier(),
+            )
+            client1 = app1.test_client()
+            register(client1, "persist@example.test")
+            complaint_response = client1.post("/complaints/new", data=complaint_form())
+            self.assertEqual(complaint_response.status_code, 302)
+            complaint_id = complaint_response.headers["Location"].split("/")[-1]
+            with app1.app_context():
+                db.session.remove()
+                db.engine.dispose()
+
+            app2 = create_app(
+                {"TESTING":True, "SECRET_KEY":"persistent-test-secret-key-long-enough-32", "SQLALCHEMY_DATABASE_URI":uri, "WTF_CSRF_ENABLED":False},
+                classifier=StubClassifier(),
+            )
+            client2 = app2.test_client()
+            login_response = client2.post("/login", data={"email":"persist@example.test", "password":"correct horse battery staple"})
+            self.assertEqual(login_response.status_code, 302)
+            history = client2.get("/history")
+            self.assertIn(complaint_id.encode(), history.data)
+            with app2.app_context():
+                db.session.remove()
+                db.engine.dispose()
+
+    def test_all_ten_fictional_department_routes(self):
+        self.assertEqual(len(DEPARTMENT_EMAILS), 10)
+        self.assertEqual(len(set(DEPARTMENT_EMAILS.values())), 10)
+        self.assertTrue(all(address.endswith(".example") for address in DEPARTMENT_EMAILS.values()))
+        categories = {
+            "water_supply": "Water Supply", "sanitation": "Sanitation", "roads": "Roads",
+            "electricity": "Electricity", "street_lighting": "Street Lighting",
+            "transport": "Public Transport", "drainage": "Drainage", "irrigation": "Irrigation",
+            "pollution": "Pollution Control", "certificates": "General Complaints",
+        }
+        seen = set()
+        for category, department in categories.items():
+            with self.subTest(category=category):
+                route = route_for_category(category, [category])
+                self.assertEqual(route["department"], department)
+                self.assertEqual(route["recipient"], DEPARTMENT_EMAILS[department])
+                seen.add(route["recipient"])
+        self.assertEqual(seen, set(DEPARTMENT_EMAILS.values()))
+        self.assertIsNone(route_for_category("private_banking", ["sanitation", "roads"]))
+
+    def test_out_of_scope_complaint_is_not_stored_or_routed(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory, classifier=StubClassifier(accepted=False))
+            client = app.test_client()
+            register(client)
+            result = client.post("/complaints/new", data=complaint_form("I cannot access my private bank mobile app."))
+            self.assertEqual(result.status_code, 200)
+            self.assertIn(b"outside supported civic services", result.data)
+            with app.app_context():
+                self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
+
+    def test_image_is_reencoded_and_owner_protected(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            register(client)
+            png = io.BytesIO()
+            Image.new("RGB", (10, 10), "red").save(png, "PNG")
+            png.seek(0)
+            response = client.post("/complaints/new", data={**complaint_form(), "photo": (png, "issue.png")}, content_type="multipart/form-data")
+            self.assertEqual(response.status_code, 302)
+            complaint_id = response.headers["Location"].split("/")[-1]
+            image_response = client.get(f"/complaint/{complaint_id}/photo")
+            self.assertEqual(image_response.status_code, 200)
+            self.assertEqual(image_response.mimetype, "image/jpeg")
+            with Image.open(io.BytesIO(image_response.data)) as image:
+                self.assertEqual(image.format, "JPEG")
+                self.assertFalse(image.getexif())
+
+    def test_admin_permissions_status_update_and_deletion_queue(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            regular = app.test_client()
+            register(regular, "regular@example.test")
+            regular.post("/complaints/new", data=complaint_form())
+            self.assertEqual(regular.get("/admin").status_code, 403)
+            self.assertEqual(regular.get("/api/dashboard-stats").status_code, 403)
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "regular@example.test"))
+                user.is_admin = True
+                db.session.commit()
+                complaint_id = db.session.scalar(select(Complaint.complaint_id))
+            regular.post("/logout")
+            self.assertEqual(regular.post("/login", data={"email":"regular@example.test", "password":"correct horse battery staple"}).status_code, 302)
+            self.assertEqual(regular.get("/admin").status_code, 200)
+            self.assertEqual(regular.get("/api/dashboard-stats").json["total"], 1)
+            update = regular.post(f"/admin/complaint/{complaint_id}/status", data={"status":"Reviewed"})
+            self.assertEqual(update.status_code, 302)
+            self.assertIn(b"Reviewed", regular.get("/admin").data)
+            # A separate user can request deletion; an admin can remove it.
+            other = app.test_client()
+            register(other, "delete-me@example.test")
+            other.post("/complaints/new", data=complaint_form("The water supply has stopped for several days."))
+            deletion = other.post("/account/delete-request")
+            self.assertEqual(deletion.status_code, 302)
+            queue = regular.get("/admin/deletion-requests")
+            self.assertIn(b"delete-me@example.test", queue.data)
+            with app.app_context():
+                delete_user = db.session.scalar(select(User).where(User.email == "delete-me@example.test"))
+                delete_id = delete_user.user_id
+            removed = regular.post(f"/admin/user/{delete_id}/delete", data={"confirm_delete":"yes"})
+            self.assertEqual(removed.status_code, 302)
+            with app.app_context():
+                self.assertIsNone(db.session.get(User, delete_id))
+                self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id)).where(Complaint.user_id == delete_id)), 0)
+
+    def test_csrf_rejects_missing_and_invalid_tokens_and_accepts_valid_form_token(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory, csrf=True)
+            client = app.test_client()
+            missing = client.post("/submit", data={"complaint_text":"Garbage has not been collected."})
+            self.assertEqual(missing.status_code, 400)
+            bad = client.post("/submit", data={"csrf_token":"invalid", "complaint_text":"Garbage has not been collected."})
+            self.assertEqual(bad.status_code, 400)
+            page = client.get("/")
+            match = re.search(rb'name="csrf_token" value="([^"]+)"', page.data)
+            self.assertIsNotNone(match)
+            good = client.post("/submit", data={"csrf_token":match.group(1).decode(), "complaint_text":"Garbage has not been collected."})
+            self.assertEqual(good.status_code, 200)
+            registration_without_token = client.post("/register", data={"full_name":"A Person", "email":"csrf@example.test", "password":"correct horse battery staple", "profile_consent":"yes"})
+            self.assertEqual(registration_without_token.status_code, 400)
+            for path, data in (
+                ("/login", {"email":"csrf@example.test", "password":"correct horse battery staple"}),
+                ("/profile", {"full_name":"A Person"}),
+                ("/logout", {}),
+                ("/complaints/new", complaint_form()),
+                ("/account/delete-request", {}),
+                ("/admin/complaint/CS-TEST/status", {"status":"Resolved"}),
+                ("/admin/user/00000000-0000-0000-0000-000000000000/delete", {"confirm_delete":"yes"}),
+            ):
+                with self.subTest(path=path):
+                    self.assertEqual(client.post(path, data=data).status_code, 400)
+
+    def test_hosted_mode_without_persistent_postgres_or_secret_keeps_accounts_disabled(self):
+        with patch.dict(os.environ, {"RENDER":"true"}, clear=True):
+            app = create_app({"TESTING":True}, classifier=StubClassifier())
+            self.assertFalse(app.extensions["accounts_enabled"])
+            self.assertFalse(app.extensions["persistent_storage_ready"])
+            self.assertEqual(app.config["SQLALCHEMY_DATABASE_URI"], "sqlite:///:memory:")
+            self.assertEqual(app.test_client().get("/register").status_code, 503)
+            health = app.test_client().get("/health")
+            self.assertEqual(health.status_code, 200)
+            self.assertFalse(health.json["accounts_enabled"])
+            self.assertFalse(health.json["persistent_storage_ready"])
+
+    def test_postgres_url_is_normalized_and_explicit_configuration_enables_accounts(self):
+        postgres_url = "postgresql://civic:secret@db.example.test:5432/civicsense"
+        secret = "a-long-test-only-secret-key-value-that-is-not-real"
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests"), patch.dict(os.environ, {"RENDER":"true", "DATABASE_URL":postgres_url, "SECRET_KEY":secret}, clear=True), patch.object(db, "create_all"):
+            app = create_app({"TESTING":True}, classifier=StubClassifier())
+            _TEST_APPS.append(app)
+            self.assertTrue(app.extensions["accounts_enabled"])
+            self.assertEqual(app.config["SQLALCHEMY_DATABASE_URI"], "postgresql+psycopg://civic:secret@db.example.test:5432/civicsense")
+            self.assertTrue(app.config["SESSION_COOKIE_SECURE"])
+            page = app.test_client().get("/")
+            self.assertIn("Secure", page.headers["Set-Cookie"])
+            self.assertIn("HttpOnly", page.headers["Set-Cookie"])
+            self.assertIn("SameSite=Lax", page.headers["Set-Cookie"])
+            self.assertIn("Strict-Transport-Security", page.headers)
+
+    def test_health_endpoint_reports_model_and_storage_state(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            response = app.test_client().get("/health")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json, {"status":"ok", "model_ready":True, "accounts_enabled":True, "persistent_storage_ready":True})
+
+
+if __name__ == "__main__":
+    unittest.main()

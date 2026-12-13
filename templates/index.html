@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Civic service classification{% endblock %}
+{% block content %}
+<section class="hero-grid">
+  <div class="hero-copy"><span class="eyebrow">AI-POWERED CIVIC SERVICE CLASSIFICATION</span>
+    <h1>Smarter classification for better civic services.</h1>
+    <p class="lead">Describe a civic service issue in English. CivicSense uses Natural Language Processing and machine learning to recommend the relevant complaint category, department and urgency.</p>
+    <div class="hero-actions"><a class="button primary" href="#classify">Classify an issue</a>{% if accounts_enabled and not current_user.is_authenticated %}<a class="button secondary" href="{{ url_for('register') }}">Create an account</a>{% endif %}</div>
+    <div class="trust-note"><span class="dot"></span> Private preview · Public descriptions are not stored</div>
+  </div>
+  <aside class="hero-aside"><div class="aside-icon">✦</div><p class="aside-label">From description to direction</p><div class="flow-step"><b>01</b><span>Describe the issue</span></div><div class="flow-step"><b>02</b><span>Review model suggestions</span></div><div class="flow-step"><b>03</b><span>Choose what to do next</span></div><p class="aside-small">A prototype for exploring AI-assisted civic service triage.</p></aside>
+</section>
+<section class="section-grid" id="classify">
+  <div><span class="eyebrow">CLASSIFIER PREVIEW</span><h2>What needs attention?</h2><p class="muted">Share the service issue and see a model recommendation. The preview does not file or send a complaint.</p></div>
+  <div class="card form-card">
+    {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+    {% if not model_ready %}<div class="notice warn">The trained model is not available at the moment.</div>{% endif %}
+    <form method="post" action="{{ url_for('submit_complaint') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="complaint_text">Describe the civic issue</label><textarea id="complaint_text" name="complaint_text" rows="6" maxlength="5000" minlength="12" placeholder="For example: Water has not reached our street for three days..." required>{{ result.text if result else '' }}</textarea>
+      <div class="form-meta"><span>English only · 12–5,000 characters</span><span>Preview only</span></div>
+      <button class="button primary full" type="submit" {% if not model_ready %}disabled{% endif %}>Classify complaint <span aria-hidden="true">→</span></button>
+    </form>
+  </div>
+</section>
+{% if result %}
+  {% if result.accepted %}
+  <section class="result-section" aria-live="polite"><div class="result-heading"><div><span class="eyebrow">MODEL RECOMMENDATION</span><h2>Review the suggested direction</h2></div><span class="pill preview">PREVIEW ONLY</span></div>
+    {% if result.assessment %}<p class="muted">{{ result.assessment }}</p>{% endif %}
+    <div class="result-grid">{% for key,label in [('category','Complaint category'),('department','Suggested department'),('urgency','Predicted urgency')] %}{% set item=result[key] %}<article class="card result-card"><span class="result-label">{{ label }}</span><strong>{{ item.value|replace('_',' ')|title }}</strong><div class="confidence-row"><span>{{ item.confidence_level or 'Calibrated model probability' }}</span><b>{{ '%.1f'|format(item.confidence * 100) }}%</b></div><div class="meter" role="progressbar" aria-label="{{ label }} confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (item.confidence * 100)|round|int }}"><span style="width: {{ (item.confidence * 100)|round(1) }}%"></span></div></article>{% endfor %}</div>
+    <p class="notice info">This is an AI suggestion, not an official determination. No complaint was saved or sent.</p>
+  </section>
+  {% else %}<section class="notice warn result-rejection" role="status"><b>We could not safely classify this as a supported civic service.</b><p>{{ result.message }}</p><span>No unrelated department was suggested. This preview did not save your description.</span></section>{% endif %}
+{% endif %}
+<section class="disclaimer"><b>About this demonstration</b><span>CivicSense is an independent student project, not a government service. Model confidence is not a verified probability of resolution. For urgent safety situations, contact local emergency services directly.</span></section>
+{% endblock %}
