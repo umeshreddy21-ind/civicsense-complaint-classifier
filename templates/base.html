@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102844">
+  <title>{% block title %}CivicSense{% endblock %} · CivicSense</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body>
+  <header class="site-header"><div class="nav-wrap">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">C</span><span>CivicSense<small>AI complaint classifier</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('index') }}">Classifier</a>
+      {% if accounts_enabled %}
+        {% if current_user.is_authenticated %}
+          {% if current_user.is_admin %}<a href="{{ url_for('admin_dashboard') }}">Admin</a>{% else %}<a href="{{ url_for('dashboard') }}">My dashboard</a><a href="{{ url_for('history') }}">History</a>{% endif %}
+          <a href="{{ url_for('profile') }}">Profile</a>
+          <form class="inline-form" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-button" type="submit">Sign out</button></form>
+        {% else %}<a href="{{ url_for('login') }}">Sign in</a><a class="nav-cta" href="{{ url_for('register') }}">Create account</a>{% endif %}
+      {% endif %}
+    </nav>
+  </div></header>
+  <main class="page-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<section class="flash-stack" aria-live="polite">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</section>{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer><div class="footer-wrap"><span>CivicSense — Independent Student Project</span><span>Educational demonstration · Not an official government service</span></div></footer>
+</body>
+</html>

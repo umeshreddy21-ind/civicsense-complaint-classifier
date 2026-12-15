@@ -1,23 +1,113 @@
-# CivicSense complaint classifier
+# CivicSense — AI-Based Smart Complaint Classification
 
-This public repository contains the application source and calibrated model artifacts in `CivicSense-Complaint-Classifier-ai-upgrade.zip`. CivicSense is an independent student prototype, not a government service. It classifies English sample descriptions and does not forward public complaints.
+CivicSense is an independent student prototype that classifies English descriptions of civic-service issues and suggests a category, department and urgency. It is not an official government service and does not forward complaints.
 
-## Evaluation
+## Dataset
 
-The current version uses a fresh 123-row grouped holdout, separate from grouped training and validation. Category accuracy / macro F1: 92.7% / 0.885 (baseline 91.1% / 0.871). Department: 92.7% / 0.877 (baseline 91.1% / 0.864). Urgency: 84.6% / 0.834 (baseline 80.5% / 0.800). Full class metrics, confusion matrices and calibration reports are in the archive at `models/evaluation.json`.
+The [CivicDex dataset](https://huggingface.co/datasets/JadeSamLee/civicdex) has 1,260 source rows across two files. Its English preparation contains 614 usable rows after deduplicating repeated texts and excluding conflicting duplicates. CivicDex is a small research seed with synthetic and realistic examples and limited geographic coverage; it is not a representative collection of official citizen complaints.
 
-Out-of-scope screening is experimental: the guard uses six clearly synthetic training negatives and two synthetic threshold-validation negatives. It rejected 10 of 12 separate synthetic probes and falsely rejected 3 of 123 supported holdout complaints. This small probe set does not establish general reliability. The report includes all results and limitations.
+The released model uses 393 training examples, 98 validation examples and a fresh 123-row grouped holdout. Character TF-IDF near-duplicate groups at cosine similarity 0.86 were kept in one partition. The holdout labels are used only by the final evaluation step, after model selection, calibration and thresholds are frozen.
 
-## Render preview
+## Model and evaluation
 
-The existing service is configured for privacy-safe preview mode. `CIVICSENSE_SAVE_SUBMISSIONS=false` prevents public complaint text from being stored. Preserve the existing Render service, service URL and `render.yaml` behavior.
+The training workflow compares word and character TF-IDF with Logistic Regression, Complement Naive Bayes and calibrated Linear SVM models. Candidate selection uses grouped cross-validation and the separate validation partition. Sigmoid calibration is fitted only on training folds; prediction labels come from the selected estimator, while confidence cards show the calibrated probability assigned to that predicted label.
 
-## Better Stack
+On the 123-row grouped holdout, compared with the original Logistic Regression recipe refit on the same training rows:
 
-The app supports Sentry-compatible Better Stack error reporting and removes request/user data, complaint text, exception messages, breadcrumbs and local variables from events. Keep `BETTERSTACK_DSN` only in the existing Render environment settings. Never add the DSN to GitHub. The Blueprint sets `SENTRY_ENVIRONMENT=production`.
+| Target | Model | Accuracy | Macro F1 | Weighted F1 | Log loss | Multiclass Brier |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Category | New | 92.7% | 0.885 | 0.922 | 0.475 | 0.176 |
+| Category | Baseline | 91.1% | 0.871 | 0.906 | 1.020 | 0.433 |
+| Department | New | 92.7% | 0.877 | 0.922 | 0.399 | 0.140 |
+| Department | Baseline | 91.1% | 0.864 | 0.907 | 0.975 | 0.417 |
+| Urgency | New | 84.6% | 0.834 | 0.845 | 0.459 | 0.251 |
+| Urgency | Baseline | 80.5% | 0.800 | 0.803 | 0.621 | 0.341 |
 
-## Rebuild and test
+Per-class precision, recall and F1, confusion matrices, calibration curves, and the full test protocol are in `models/evaluation.json`. The holdout has four welfare cases, so its small-class estimate remains uncertain. These results describe this dataset and split; they do not establish real-world service accuracy.
 
-From the extracted application folder, install `requirements.txt`, run `python train_model.py` to recreate grouped training/validation, fit models and run the final evaluation; or use `python train_model.py --build-only` to avoid reading the holdout. Run `python -m unittest discover -s tests -v` for application and privacy checks.
+## Out-of-scope screening
 
-The CivicDex source card describes a small synthetic/realistic research seed with limited geographic coverage. Its scores should not be treated as real-world performance guarantees.
+Out-of-scope detection is experimental. Its separate scope model was trained on six explicitly developer-authored synthetic negative examples. Two other synthetic negatives and the 98 supported validation examples were used to set the rejection threshold. Validation rejected 2/2 negatives and falsely rejected 1/98 supported examples.
+
+On a separate, newly authored 12-example unsupported probe set, the frozen gate rejected 10 and accepted 2. It also falsely rejected 3/123 supported complaints in the grouped holdout. These small synthetic samples are not enough to establish reliable general out-of-scope detection. The passport example was included in threshold calibration and is not an unseen test. See `data/processed/oos_validation_examples.json`, `data/processed/oos_independent_holdout.json` and `models/evaluation.json` for fixture labels and detailed results.
+
+## Run locally
+
+Install the pinned dependencies, reassemble the app from the existing model archive and start the prototype:
+
+```powershell
+pip install -r requirements.txt
+python build_deployment.py
+cd app_bundle/CivicSense-Complaint-Classifier
+python app.py
+```
+
+Public classifier previews are never saved. Signed-in complaint records are stored only after separate user consent. The app requires English input.
+
+To rebuild the grouped split, run model comparison, train and calibrate, and produce a final holdout report:
+
+```powershell
+python train_model.py
+```
+
+Use `python train_model.py --build-only` to rebuild using training and validation data without reading the locked holdout.
+
+Run application tests from the assembled app directory so the shipped models are available:
+
+```powershell
+python -m unittest discover -s REPOSITORY_PATH/tests -v
+```
+
+## Monitoring and Render
+
+The app supports Sentry-compatible Better Stack error reporting. Events are scrubbed of request/user fields, complaint text, exception messages, breadcrumbs and local variables. `BETTERSTACK_DSN` is optional and must be stored only in the existing Render service's environment settings; never commit it. `SENTRY_ENVIRONMENT=production` is declared in `render.yaml`.
+
+The existing Render service serves a privacy-safe preview and uses the root `render.yaml` to extract the published app archive. Free service instances may sleep while idle. Keep the current service and URL; do not create another service for this project.
+
+## Scope and privacy
+
+CivicSense is an educational prototype. A predicted urgency is not an emergency triage decision. Do not submit identity, contact, financial or other sensitive information. The public preview does not save complaint text or show complaint history.
+
+## Accounts and saved complaint demonstrations
+
+The signed-in workflow is separate from the public classifier preview:
+
+- Public /submit requests are classified in memory and never saved.
+- Registration requires consent to store a profile. Complaint creation requires separate consent before storing complaint text, location fields and an optional image.
+- Users can view only their own complaint history and records. Administrators have a separately checked dashboard with search and exact category, department, and urgency filters, plus review status and deletion requests.
+- Passwords are stored as Werkzeug password hashes. Flask-WTF CSRF protection covers state-changing forms. Session cookies are HttpOnly and SameSite=Lax; Render uses Secure cookies.
+- Uploaded JPEG, PNG and WebP files are limited to 5 MB, decoded and re-encoded as JPEG to strip metadata.
+- SQLAlchemy create_all creates missing tables but does not migrate or modify existing table schemas. Apply and review a migration before future schema changes.
+
+For local development, run python app.py; it uses data/civicsense_accounts.sqlite. On Render, account features stay disabled unless the existing service has both a PostgreSQL DATABASE_URL and a strong SECRET_KEY of at least 32 characters. The app does not fall back to temporary SQLite for hosted account storage. Set these values in the existing service's private environment settings; do not commit secrets. The blueprint declares them as unsynchronized values and does not create a database or paid resource. Keep the free web service as configured. Until persistent PostgreSQL and the key are configured, the hosted classifier remains a no-save preview.
+
+After persistent PostgreSQL is configured, create the first administrator from a secure shell with flask --app app create-admin. The command prompts for credentials without accepting a password on the command line. Do not create admin accounts by changing public form fields.
+
+### Fictional email routing
+
+Saved records contain a preview only. No SMTP client, email API, or send action exists. All ten reserved demonstration routes use .example addresses:
+
+| Demo department | Fictional address |
+| --- | --- |
+| Water Supply | water@civicsense.example |
+| Sanitation | sanitation@civicsense.example |
+| Roads | roads@civicsense.example |
+| Electricity | electricity@civicsense.example |
+| Street Lighting | streetlights@civicsense.example |
+| Public Transport | transport@civicsense.example |
+| Drainage | drainage@civicsense.example |
+| Irrigation | irrigation@civicsense.example |
+| Pollution Control | pollution@civicsense.example |
+| General Complaints | support@civicsense.example |
+
+Irrigation and Pollution Control routes are defined for completeness but are not emitted unless the trained classifier supports those labels. Preview text explains that no department received the complaint.
+
+### Render source assembly
+
+The model ZIP remains unchanged. build_deployment.py safely extracts its existing model artifacts and overlays tracked Flask, template, static, monitoring and dependency files into app_bundle/CivicSense-Complaint-Classifier. Render builds and runs this assembled directory. This keeps the trained models and existing Better Stack privacy scrubber intact while deploying tracked source changes.
+
+For a checkout of the public repository, first run python build_deployment.py. From the generated app_bundle/CivicSense-Complaint-Classifier directory, run python -m unittest discover -s REPOSITORY_PATH/tests -v and python REPOSITORY_PATH/tests/run_regression_suite.py. Replace REPOSITORY_PATH with the checkout's local folder. This tests the same reassembled source and model artifacts that Render builds. The regression probe does not access the locked holdout.
+
+The fixed Flask route probe currently matches 6 of 8 expected examples. The electricity and public transport complaints are falsely rejected by the existing scope gate; the bank and passport examples are rejected. Full actual category, department, urgency and calibrated confidence outputs are recorded in tests/application_regression_report.json. These eight examples are a small smoke set, not evidence of reliable general out-of-scope detection. The AI artifacts and untouched 123-row grouped holdout were not changed or used for selection or threshold tuning in this application work.
+
+The deployable account workflow requires a real persistent PostgreSQL service to verify database availability and migrations. This change does not create or attach a Render database and must not be deployed until the existing service's PostgreSQL URL and SECRET_KEY have been reviewed and configured.

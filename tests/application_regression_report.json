@@ -1,0 +1,113 @@
+{
+  "route": "POST /submit using the shipped ComplaintClassifier and a no-save test config",
+  "scope": "Application smoke examples only; no held-out model rows are read or used for tuning.",
+  "public_preview_saved_rows_after_all_cases": 0,
+  "passed": 6,
+  "failed": 2,
+  "results": [
+    {
+      "name": "Test 1",
+      "expected_category": "sanitation",
+      "actual_category": "Sanitation",
+      "actual_department": "Sanitation Department",
+      "actual_urgency": "High",
+      "calibrated_confidence_values_visible": {
+        "category": "80.0%",
+        "department": "82.7%",
+        "urgency": "72.2%"
+      },
+      "rejected": false,
+      "matches_expected_behavior": true,
+      "http_status": 200
+    },
+    {
+      "name": "Test 2",
+      "expected_category": "water_supply",
+      "actual_category": "Water Supply",
+      "actual_department": "Water Supply Department",
+      "actual_urgency": "High",
+      "calibrated_confidence_values_visible": {
+        "category": "73.2%",
+        "department": "77.5%",
+        "urgency": "85.6%"
+      },
+      "rejected": false,
+      "matches_expected_behavior": true,
+      "http_status": 200
+    },
+    {
+      "name": "Test 3",
+      "expected_category": "roads",
+      "actual_category": "Roads",
+      "actual_department": "Roads Department",
+      "actual_urgency": "High",
+      "calibrated_confidence_values_visible": {
+        "category": "78.4%",
+        "department": "83.3%",
+        "urgency": "88.4%"
+      },
+      "rejected": false,
+      "matches_expected_behavior": true,
+      "http_status": 200
+    },
+    {
+      "name": "Test 4",
+      "expected_category": "electricity",
+      "actual_category": "rejected",
+      "actual_department": "not shown",
+      "actual_urgency": "not shown",
+      "calibrated_confidence_values_visible": {},
+      "rejected": true,
+      "matches_expected_behavior": false,
+      "http_status": 200
+    },
+    {
+      "name": "Test 5",
+      "expected_category": "transport",
+      "actual_category": "rejected",
+      "actual_department": "not shown",
+      "actual_urgency": "not shown",
+      "calibrated_confidence_values_visible": {},
+      "rejected": true,
+      "matches_expected_behavior": false,
+      "http_status": 200
+    },
+    {
+      "name": "Test 6",
+      "expected_category": "street_lighting",
+      "actual_category": "Street Lighting",
+      "actual_department": "Electricity Department",
+      "actual_urgency": "High",
+      "calibrated_confidence_values_visible": {
+        "category": "46.3%",
+        "department": "49.8%",
+        "urgency": "60.8%"
+      },
+      "rejected": false,
+      "matches_expected_behavior": true,
+      "http_status": 200
+    },
+    {
+      "name": "Test 7",
+      "expected_category": "out_of_scope",
+      "actual_category": "rejected",
+      "actual_department": "not shown",
+      "actual_urgency": "not shown",
+      "calibrated_confidence_values_visible": {},
+      "rejected": true,
+      "matches_expected_behavior": true,
+      "http_status": 200
+    },
+    {
+      "name": "Passport regression",
+      "expected_category": "out_of_scope",
+      "actual_category": "rejected",
+      "actual_department": "not shown",
+      "actual_urgency": "not shown",
+      "calibrated_confidence_values_visible": {},
+      "rejected": true,
+      "matches_expected_behavior": true,
+      "http_status": 200
+    }
+  ]
+}
