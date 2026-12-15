@@ -509,6 +509,9 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         statuses = {status: db.session.scalar(select(func.count(Complaint.id)).where(Complaint.complaint_status == status)) or 0 for status in STATUS_OPTIONS}
         statement = select(Complaint).order_by(Complaint.created_at.desc())
         query = _clean_text(request.args.get("q", ""), 120)
+        category_filter = _clean_text(request.args.get("category", ""), 120)
+        department_filter = _clean_text(request.args.get("department", ""), 120)
+        urgency_filter = _clean_text(request.args.get("urgency", ""), 40)
         if query:
             escaped = query.replace("%", "\\%").replace("_", "\\_")
             statement = statement.where(
@@ -517,8 +520,37 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
                 Complaint.department.ilike(f"%{escaped}%", escape="\\") |
                 Complaint.urgency.ilike(f"%{escaped}%", escape="\\")
             )
+        if category_filter:
+            statement = statement.where(Complaint.category == category_filter)
+        if department_filter:
+            statement = statement.where(Complaint.department == department_filter)
+        if urgency_filter:
+            statement = statement.where(Complaint.urgency == urgency_filter)
         complaints = db.session.scalars(statement.limit(200)).all()
-        return render_template("admin_dashboard.html", total=total, statuses=statuses, complaints=complaints, query=query, pending_deletions=db.session.scalar(select(func.count(User.user_id)).where(User.account_status == "deletion_requested")) or 0)
+        category_options = db.session.scalars(select(Complaint.category).distinct().order_by(Complaint.category)).all()
+        department_options = db.session.scalars(select(Complaint.department).distinct().order_by(Complaint.department)).all()
+        urgency_options = db.session.scalars(select(Complaint.urgency).distinct().order_by(Complaint.urgency)).all()
+        for options, selected in (
+            (category_options, category_filter),
+            (department_options, department_filter),
+            (urgency_options, urgency_filter),
+        ):
+            if selected and selected not in options:
+                options.append(selected)
+        return render_template(
+            "admin_dashboard.html",
+            total=total,
+            statuses=statuses,
+            complaints=complaints,
+            query=query,
+            category_options=category_options,
+            department_options=department_options,
+            urgency_options=urgency_options,
+            category_filter=category_filter,
+            department_filter=department_filter,
+            urgency_filter=urgency_filter,
+            pending_deletions=db.session.scalar(select(func.count(User.user_id)).where(User.account_status == "deletion_requested")) or 0,
+        )
 
     @app.post("/admin/complaint/<complaint_id>/status")
     @admin_required
@@ -532,7 +564,13 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         complaint.complaint_status = status
         db.session.commit()
         flash(f"Status updated for {complaint_id}.", "success")
-        return redirect(url_for("admin_dashboard", q=request.args.get("q", "")))
+        return redirect(url_for(
+            "admin_dashboard",
+            q=request.args.get("q", ""),
+            category=request.args.get("category", ""),
+            department=request.args.get("department", ""),
+            urgency=request.args.get("urgency", ""),
+        ))
 
     @app.get("/admin/deletion-requests")
     @admin_required

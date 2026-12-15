@@ -32,9 +32,10 @@ class StubClassifier:
     ready = True
     category_labels = SUPPORTED_LABELS
 
-    def __init__(self, category="sanitation", accepted=True):
+    def __init__(self, category="sanitation", accepted=True, urgency="medium"):
         self.category = category
         self.accepted = accepted
+        self.urgency = urgency
 
     def predict(self, text):
         if not self.accepted:
@@ -52,7 +53,7 @@ class StubClassifier:
             "assessment": "Validation-based demonstration prediction.",
             "category": {"value": self.category, "confidence": 0.72, "confidence_level": "Moderate confidence"},
             "department": {"value": dept, "confidence": 0.66, "confidence_level": "Moderate confidence"},
-            "urgency": {"value": "medium", "confidence": 0.61, "confidence_level": "Moderate confidence"},
+            "urgency": {"value": self.urgency, "confidence": 0.61, "confidence_level": "Moderate confidence"},
         }
 
 
@@ -198,7 +199,16 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(complaint.email_recipient, "sanitation@civicsense.example")
                 self.assertEqual(complaint.email_routing_status, PREVIEW_STATUS)
                 self.assertIn("No email has been sent", complaint.email_preview)
-                self.assertIn(complaint.complaint_description, complaint.email_preview)
+                self.assertIn(complaint.email_subject, complaint.email_preview)
+                for value in (
+                    "Test Person", "person@example.test", "555-0100",
+                    complaint.complaint_id, "Sanitation", "Sanitation Department", "medium",
+                    "North District", "Example City", "Parkside", "12 Sample Road",
+                    "Near the park", complaint.complaint_description,
+                    "72.0%", "66.0%", "61.0%",
+                ):
+                    with self.subTest(email_preview_value=value):
+                        self.assertIn(value, complaint.email_preview)
                 self.assertIsNotNone(complaint.consent_complaint_at)
             self.assertIn(b"sanitation@civicsense.example", detail.data)
             history = client.get("/history")
@@ -338,6 +348,57 @@ class WorkflowTests(unittest.TestCase):
             with app.app_context():
                 self.assertIsNone(db.session.get(User, delete_id))
                 self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id)).where(Complaint.user_id == delete_id)), 0)
+
+    def test_admin_category_department_and_urgency_filters_can_be_combined(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            classifier = StubClassifier(category="sanitation", urgency="medium")
+            app = create_test_app(directory, classifier=classifier)
+            admin = app.test_client()
+            register(admin, "filter-admin@example.test")
+
+            classifier.category, classifier.urgency = "electricity", "high"
+            electricity_response = admin.post("/complaints/new", data=complaint_form("Power has been out in our neighborhood since last evening."))
+            classifier.category, classifier.urgency = "transport", "low"
+            transport_response = admin.post("/complaints/new", data=complaint_form("Government buses keep skipping the scheduled stops on our route."))
+            classifier.category, classifier.urgency = "sanitation", "medium"
+            sanitation_response = admin.post("/complaints/new", data=complaint_form())
+            complaint_ids = {
+                "electricity": electricity_response.headers["Location"].rsplit("/", 1)[-1],
+                "transport": transport_response.headers["Location"].rsplit("/", 1)[-1],
+                "sanitation": sanitation_response.headers["Location"].rsplit("/", 1)[-1],
+            }
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "filter-admin@example.test"))
+                user.is_admin = True
+                db.session.commit()
+            admin.post("/logout")
+            admin.post("/login", data={"email":"filter-admin@example.test", "password":"correct horse battery staple"})
+
+            cases = (
+                ("category=electricity", "electricity"),
+                ("department=Transport+Department", "transport"),
+                ("urgency=high", "electricity"),
+                ("category=electricity&department=Electricity+Department&urgency=high", "electricity"),
+            )
+            for query, expected in cases:
+                with self.subTest(query=query):
+                    response = admin.get(f"/admin?{query}")
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn(complaint_ids[expected].encode(), response.data)
+                    for other in set(complaint_ids) - {expected}:
+                        self.assertNotIn(complaint_ids[other].encode(), response.data)
+
+            filtered_admin_page = admin.get("/admin?category=electricity&department=Electricity+Department&urgency=high")
+            self.assertIn(b"value=\"electricity\" selected", filtered_admin_page.data)
+            update = admin.post(
+                f"/admin/complaint/{complaint_ids['electricity']}/status?category=electricity&department=Electricity+Department&urgency=high",
+                data={"status":"Reviewed"},
+            )
+            self.assertEqual(update.status_code, 302)
+            self.assertIn("category=electricity", update.headers["Location"])
+            self.assertIn("department=Electricity+Department", update.headers["Location"])
+            self.assertIn("urgency=high", update.headers["Location"])
+            self.assertIn(complaint_ids["electricity"].encode(), admin.get(update.headers["Location"]).data)
 
     def test_csrf_rejects_missing_and_invalid_tokens_and_accepts_valid_form_token(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:

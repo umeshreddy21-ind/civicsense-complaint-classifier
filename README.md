@@ -74,7 +74,7 @@ The signed-in workflow is separate from the public classifier preview:
 
 - Public /submit requests are classified in memory and never saved.
 - Registration requires consent to store a profile. Complaint creation requires separate consent before storing complaint text, location fields and an optional image.
-- Users can view only their own complaint history and records. Administrators have a separately checked dashboard for review status and deletion requests.
+- Users can view only their own complaint history and records. Administrators have a separately checked dashboard with search and exact category, department, and urgency filters, plus review status and deletion requests.
 - Passwords are stored as Werkzeug password hashes. Flask-WTF CSRF protection covers state-changing forms. Session cookies are HttpOnly and SameSite=Lax; Render uses Secure cookies.
 - Uploaded JPEG, PNG and WebP files are limited to 5 MB, decoded and re-encoded as JPEG to strip metadata.
 - SQLAlchemy create_all creates missing tables but does not migrate or modify existing table schemas. Apply and review a migration before future schema changes.
