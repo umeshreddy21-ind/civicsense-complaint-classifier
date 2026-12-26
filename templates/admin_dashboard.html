@@ -12,6 +12,11 @@
   {% for status,count in statuses.items() %}<article class="stat-card"><span>{{ status }}</span><strong>{{ count }}</strong></article>{% endfor %}
   <article class="stat-card"><span>Deletion requests</span><strong>{{ pending_deletions }}</strong><a href="{{ url_for('admin_deletion_requests') }}">Review queue →</a></article>
 </section>
+<div class="status-legend" aria-label="Status meanings">
+  <span><b class="status status-pending">Pending</b> Waiting for review</span>
+  <span><b class="status status-reviewed">Reviewed</b> Checked by an administrator</span>
+  <span><b class="status status-resolved">Resolved</b> Marked complete by an administrator</span>
+</div>
 
 <section class="section-block">
   <div class="section-title"><h2>Records by department</h2></div>
@@ -46,26 +51,26 @@
     <label for="date_to">Submitted through
       <input id="date_to" type="date" name="date_to" value="{{ date_to }}">
     </label>
-    <div class="filter-actions"><button class="button secondary" type="submit">Apply filters</button><a href="{{ url_for('admin_dashboard') }}">Clear</a></div>
+    <div class="filter-actions"><button class="button secondary" type="submit">Apply filters</button><a href="{{ url_for('admin_dashboard') }}">Clear all</a></div>
   </form>
 
   <p class="table-summary">Showing {{ showing_start }}–{{ showing_end }} of {{ filtered_count }} records · 25 per page</p>
-  <div class="table-wrap card">
-    <table>
+  <div class="table-wrap card admin-table-wrap">
+    <table class="admin-record-table">
       <thead><tr><th>Reference / submitter</th><th>Category</th><th>Department</th><th>Urgency</th><th>Submitted</th><th>Status</th><th>Update</th><th>Delete</th></tr></thead>
       <tbody>
         {% for row in complaints %}
         <tr>
-          <td><a href="{{ url_for('complaint_detail', complaint_id=row.complaint_id) }}">{{ row.complaint_id }}</a><small class="table-sub">{{ row.submitted_name }}</small></td>
-          <td>{{ row.category|replace('_',' ')|title }}</td><td>{{ row.department }}</td><td>{{ row.urgency|title }}</td><td>{{ row.created_at.strftime('%Y-%m-%d') }}</td>
-          <td><span class="status">{{ row.complaint_status }}</span></td>
-          <td><form class="status-form" method="post" action="{{ url_for('admin_update_status', complaint_id=row.complaint_id, q=query, category=category_filter, department=department_filter, urgency=urgency_filter, status=status_filter, date_from=date_from, date_to=date_to, page=page) }}" data-prevent-duplicate>
+          <td data-label="Reference / submitter"><a class="complaint-reference" href="{{ url_for('complaint_detail', complaint_id=row.complaint_id) }}">{{ row.complaint_id }}</a><small class="table-sub">{{ row.submitted_name }}</small></td>
+          <td data-label="Category">{{ row.category|replace('_',' ')|title }}</td><td data-label="Department">{{ row.department }}</td><td data-label="Urgency">{{ row.urgency|title }}</td><td data-label="Submitted">{{ row.created_at.strftime('%Y-%m-%d') }}</td>
+          <td data-label="Current status"><span class="status status-{{ row.complaint_status|lower }}">{{ row.complaint_status }}</span></td>
+          <td data-label="Update status"><form class="status-form" method="post" action="{{ url_for('admin_update_status', complaint_id=row.complaint_id, q=query, category=category_filter, department=department_filter, urgency=urgency_filter, status=status_filter, date_from=date_from, date_to=date_to, page=page) }}" data-prevent-duplicate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label class="sr-only" for="status-{{ loop.index }}">Status for {{ row.complaint_id }}</label>
             <select id="status-{{ loop.index }}" name="status">{% for option in status_options %}<option value="{{ option }}" {% if option == row.complaint_status %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
             <button type="submit">Save</button>
           </form></td>
-          <td><form class="delete-complaint-form" method="post" action="{{ url_for('admin_delete_complaint', complaint_id=row.complaint_id, q=query, category=category_filter, department=department_filter, urgency=urgency_filter, status=status_filter, date_from=date_from, date_to=date_to, page=page) }}" data-confirm-delete="Delete complaint {{ row.complaint_id }} permanently? This cannot be undone." data-prevent-duplicate>
+          <td data-label="Delete complaint"><form class="delete-complaint-form" method="post" action="{{ url_for('admin_delete_complaint', complaint_id=row.complaint_id, q=query, category=category_filter, department=department_filter, urgency=urgency_filter, status=status_filter, date_from=date_from, date_to=date_to, page=page) }}" data-confirm-delete="Delete complaint {{ row.complaint_id }} permanently? This cannot be undone." data-prevent-duplicate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label class="check compact"><input type="checkbox" name="confirm_delete" value="yes" required><span>Confirm</span></label>
             <button class="button danger" type="submit">Delete</button>
@@ -86,4 +91,3 @@
   {% endif %}
 </section>
 {% endblock %}
-

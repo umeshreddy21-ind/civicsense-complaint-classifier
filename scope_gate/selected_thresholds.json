@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "method": "Reject only when both nearest-example similarity and scope-guard supported probability are below their selected floors.",
+  "similarity_minimum": 0.28,
+  "supported_probability_minimum": 0.375,
+  "selected_from": "scope_gate/development_validation.jsonl",
+  "synthetic_examples_only": true,
+  "development_supported_acceptance_floor": 0.95,
+  "not_a_reliability_claim": "Thresholds are exploratory and were selected on a small, manually authored synthetic development set."
+}

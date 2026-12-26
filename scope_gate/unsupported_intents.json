@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "purpose": "Narrowly reject explicit requests for passport appointments, applications, renewals, bookings, fees, or status checks. These are outside CivicSense's ten trained categories.",
+  "patterns": [
+    {
+      "name": "explicit_passport_service_request",
+      "regex": "\\b(?:i|we|my|our)\\b.{0,100}\\bpassport\\b.{0,50}\\b(?:appointment|application|renewal|booking|fee|status)\\b|\\b(?:i|we|my|our)\\b.{0,100}\\b(?:apply|book|renew|pay|check|track)\\b.{0,40}\\bpassport\\b"
+    }
+  ],
+  "limitation": "This is a small explicit intent guard, not a general out-of-scope detector. It must be regression-tested against supported civic complaints that mention a passport office as a location."
+}

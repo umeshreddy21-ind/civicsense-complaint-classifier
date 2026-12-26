@@ -9,6 +9,17 @@
   </div>
   <aside class="hero-aside"><div class="aside-icon">✦</div><p class="aside-label">From description to direction</p><div class="flow-step"><b>01</b><span>Describe the issue</span></div><div class="flow-step"><b>02</b><span>Review model suggestions</span></div><div class="flow-step"><b>03</b><span>Choose what to do next</span></div></aside>
 </section>
+<section class="supported-category-section" aria-labelledby="supported-categories-title">
+  <div class="section-title"><div><span class="eyebrow">CIVICSENSE CAN CLASSIFY</span><h2 id="supported-categories-title">Supported Complaint Categories</h2></div><span class="muted">Examples of issues this model is trained to recognize</span></div>
+  <div class="supported-category-grid">
+    {% for category in supported_categories %}
+    <article class="supported-category-card" data-category-label="{{ category.label }}">
+      <h3>{{ category.name }}</h3>
+      <p>{{ category.example }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
 <section class="section-grid" id="classify">
   <div><span class="eyebrow">CLASSIFIER PREVIEW</span><h2>What needs attention?</h2></div>
   <div class="card form-card">
@@ -31,4 +42,3 @@
   {% else %}<section class="notice warn result-rejection" role="status"><b>We could not safely classify this as a supported civic service.</b><p>{{ result.message }}</p><span>No unrelated department was suggested. This preview did not save your description.</span></section>{% endif %}
 {% endif %}
 {% endblock %}
-

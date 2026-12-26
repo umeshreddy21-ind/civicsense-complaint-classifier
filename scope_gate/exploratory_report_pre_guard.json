@@ -1,0 +1,927 @@
+{
+  "dataset": "scope_gate/independent_evaluation.jsonl",
+  "synthetic_examples_only": true,
+  "rows": 70,
+  "thresholds_were_frozen_before_this_evaluation": true,
+  "thresholds": {
+    "similarity_minimum": 0.28,
+    "supported_probability_minimum": 0.375
+  },
+  "legacy_similarity_only_metrics": {
+    "supported_count": 40,
+    "supported_accepted": 28,
+    "supported_acceptance_rate": 0.7,
+    "supported_false_rejections": 12,
+    "unsupported_count": 20,
+    "unsupported_rejected": 13,
+    "unsupported_rejection_rate": 0.65,
+    "unsupported_false_acceptances": 7,
+    "ambiguous_count": 10,
+    "ambiguous_rejected": 5,
+    "ambiguous_rejection_rate": 0.5,
+    "clean_binary_precision": 0.8,
+    "clean_binary_recall": 0.7,
+    "clean_binary_f1": 0.7466666666666666,
+    "clean_binary_confusion_matrix": {
+      "labels": [
+        "supported",
+        "unsupported"
+      ],
+      "rows_actual_columns_predicted": [
+        [
+          28,
+          12
+        ],
+        [
+          7,
+          13
+        ]
+      ]
+    },
+    "per_category": {
+      "certificates": {
+        "support": 4,
+        "accepted": 2,
+        "false_rejections": 2,
+        "category_prediction_correct": 3,
+        "category_accuracy": 0.75
+      },
+      "drainage": {
+        "support": 4,
+        "accepted": 3,
+        "false_rejections": 1,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "electricity": {
+        "support": 4,
+        "accepted": 3,
+        "false_rejections": 1,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "public_health": {
+        "support": 4,
+        "accepted": 2,
+        "false_rejections": 2,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.5
+      },
+      "roads": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 0.75
+      },
+      "sanitation": {
+        "support": 4,
+        "accepted": 3,
+        "false_rejections": 1,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.5
+      },
+      "street_lighting": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "transport": {
+        "support": 4,
+        "accepted": 2,
+        "false_rejections": 2,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "water_supply": {
+        "support": 4,
+        "accepted": 2,
+        "false_rejections": 2,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "welfare": {
+        "support": 4,
+        "accepted": 3,
+        "false_rejections": 1,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.25
+      }
+    }
+  },
+  "proposed_dual_evidence_metrics": {
+    "supported_count": 40,
+    "supported_accepted": 39,
+    "supported_acceptance_rate": 0.975,
+    "supported_false_rejections": 1,
+    "unsupported_count": 20,
+    "unsupported_rejected": 13,
+    "unsupported_rejection_rate": 0.65,
+    "unsupported_false_acceptances": 7,
+    "ambiguous_count": 10,
+    "ambiguous_rejected": 2,
+    "ambiguous_rejection_rate": 0.2,
+    "clean_binary_precision": 0.8478260869565217,
+    "clean_binary_recall": 0.975,
+    "clean_binary_f1": 0.9069767441860466,
+    "clean_binary_confusion_matrix": {
+      "labels": [
+        "supported",
+        "unsupported"
+      ],
+      "rows_actual_columns_predicted": [
+        [
+          39,
+          1
+        ],
+        [
+          7,
+          13
+        ]
+      ]
+    },
+    "per_category": {
+      "certificates": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 0.75
+      },
+      "drainage": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "electricity": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "public_health": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.5
+      },
+      "roads": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 0.75
+      },
+      "sanitation": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.5
+      },
+      "street_lighting": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "transport": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "water_supply": {
+        "support": 4,
+        "accepted": 4,
+        "false_rejections": 0,
+        "category_prediction_correct": 4,
+        "category_accuracy": 1.0
+      },
+      "welfare": {
+        "support": 4,
+        "accepted": 3,
+        "false_rejections": 1,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.25
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "eval-water-01",
+      "expected": "water_supply",
+      "predicted_category": "water_supply",
+      "department": "Water Supply Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.2826908545852568,
+      "scope_guard_supported_probability": 0.5399206637433398
+    },
+    {
+      "id": "eval-water-02",
+      "expected": "water_supply",
+      "predicted_category": "water_supply",
+      "department": "Water Supply Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.27216773181045917,
+      "scope_guard_supported_probability": 0.7783718915667771
+    },
+    {
+      "id": "eval-water-03",
+      "expected": "water_supply",
+      "predicted_category": "water_supply",
+      "department": "Water Supply Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.37929172316764753,
+      "scope_guard_supported_probability": 0.5365211648772575
+    },
+    {
+      "id": "eval-water-04",
+      "expected": "water_supply",
+      "predicted_category": "water_supply",
+      "department": "Water Supply Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.18883667190944675,
+      "scope_guard_supported_probability": 0.5066470057868576
+    },
+    {
+      "id": "eval-sanitation-01",
+      "expected": "sanitation",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3338371169578392,
+      "scope_guard_supported_probability": 0.5946310821615077
+    },
+    {
+      "id": "eval-sanitation-02",
+      "expected": "sanitation",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3915910085321208,
+      "scope_guard_supported_probability": 0.6044596956005217
+    },
+    {
+      "id": "eval-sanitation-03",
+      "expected": "sanitation",
+      "predicted_category": "drainage",
+      "department": "Drainage Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.4176720856213897,
+      "scope_guard_supported_probability": 0.5161683051564754
+    },
+    {
+      "id": "eval-sanitation-04",
+      "expected": "sanitation",
+      "predicted_category": "roads",
+      "department": "Roads Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.22829707251194134,
+      "scope_guard_supported_probability": 0.49757403465690647
+    },
+    {
+      "id": "eval-roads-01",
+      "expected": "roads",
+      "predicted_category": "roads",
+      "department": "Roads Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.4893979111522353,
+      "scope_guard_supported_probability": 0.7563867490843659
+    },
+    {
+      "id": "eval-roads-02",
+      "expected": "roads",
+      "predicted_category": "roads",
+      "department": "Roads Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.4761283653457404,
+      "scope_guard_supported_probability": 0.6256648096950818
+    },
+    {
+      "id": "eval-roads-03",
+      "expected": "roads",
+      "predicted_category": "roads",
+      "department": "Roads Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3018569920693096,
+      "scope_guard_supported_probability": 0.6425506622593155
+    },
+    {
+      "id": "eval-roads-04",
+      "expected": "roads",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.2835618108721965,
+      "scope_guard_supported_probability": 0.34748414930033744
+    },
+    {
+      "id": "eval-electricity-01",
+      "expected": "electricity",
+      "predicted_category": "electricity",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.2991418588207017,
+      "scope_guard_supported_probability": 0.7126131759957722
+    },
+    {
+      "id": "eval-electricity-02",
+      "expected": "electricity",
+      "predicted_category": "electricity",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.6739052448623485,
+      "scope_guard_supported_probability": 0.8503432126086492
+    },
+    {
+      "id": "eval-electricity-03",
+      "expected": "electricity",
+      "predicted_category": "electricity",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.463027669333498,
+      "scope_guard_supported_probability": 0.6852380330023227
+    },
+    {
+      "id": "eval-electricity-04",
+      "expected": "electricity",
+      "predicted_category": "electricity",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.22927921238810223,
+      "scope_guard_supported_probability": 0.6851915894493551
+    },
+    {
+      "id": "eval-lighting-01",
+      "expected": "street_lighting",
+      "predicted_category": "street_lighting",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.41050639185164406,
+      "scope_guard_supported_probability": 0.8740204459676649
+    },
+    {
+      "id": "eval-lighting-02",
+      "expected": "street_lighting",
+      "predicted_category": "street_lighting",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.39229167292039313,
+      "scope_guard_supported_probability": 0.7768281827309681
+    },
+    {
+      "id": "eval-lighting-03",
+      "expected": "street_lighting",
+      "predicted_category": "street_lighting",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.31912131115408215,
+      "scope_guard_supported_probability": 0.6489294995686916
+    },
+    {
+      "id": "eval-lighting-04",
+      "expected": "street_lighting",
+      "predicted_category": "street_lighting",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.333175775002036,
+      "scope_guard_supported_probability": 0.832273454432583
+    },
+    {
+      "id": "eval-transport-01",
+      "expected": "transport",
+      "predicted_category": "transport",
+      "department": "Transport Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.26924710200104424,
+      "scope_guard_supported_probability": 0.7839341911039014
+    },
+    {
+      "id": "eval-transport-02",
+      "expected": "transport",
+      "predicted_category": "transport",
+      "department": "Transport Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3189730503400505,
+      "scope_guard_supported_probability": 0.76942699334498
+    },
+    {
+      "id": "eval-transport-03",
+      "expected": "transport",
+      "predicted_category": "transport",
+      "department": "Transport Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3182934547895209,
+      "scope_guard_supported_probability": 0.7778439833880735
+    },
+    {
+      "id": "eval-transport-04",
+      "expected": "transport",
+      "predicted_category": "transport",
+      "department": "Transport Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.27162046368225884,
+      "scope_guard_supported_probability": 0.7112362640624285
+    },
+    {
+      "id": "eval-drainage-01",
+      "expected": "drainage",
+      "predicted_category": "drainage",
+      "department": "Drainage Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3033286738885084,
+      "scope_guard_supported_probability": 0.7514704216361903
+    },
+    {
+      "id": "eval-drainage-02",
+      "expected": "drainage",
+      "predicted_category": "drainage",
+      "department": "Drainage Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3617760270657384,
+      "scope_guard_supported_probability": 0.6777916108924797
+    },
+    {
+      "id": "eval-drainage-03",
+      "expected": "drainage",
+      "predicted_category": "drainage",
+      "department": "Drainage Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.3298647465874785,
+      "scope_guard_supported_probability": 0.6687943242058723
+    },
+    {
+      "id": "eval-drainage-04",
+      "expected": "drainage",
+      "predicted_category": "drainage",
+      "department": "Drainage Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.21942843240338464,
+      "scope_guard_supported_probability": 0.6131476961664875
+    },
+    {
+      "id": "eval-certificates-01",
+      "expected": "certificates",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.46861210867333397,
+      "scope_guard_supported_probability": 0.4702497976689481
+    },
+    {
+      "id": "eval-certificates-02",
+      "expected": "certificates",
+      "predicted_category": "public_health",
+      "department": "Public Health Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.2413771104820009,
+      "scope_guard_supported_probability": 0.6827643001789878
+    },
+    {
+      "id": "eval-certificates-03",
+      "expected": "certificates",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.36359865177700174,
+      "scope_guard_supported_probability": 0.3435011438185511
+    },
+    {
+      "id": "eval-certificates-04",
+      "expected": "certificates",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.27264418171940286,
+      "scope_guard_supported_probability": 0.47369430007336005
+    },
+    {
+      "id": "eval-health-01",
+      "expected": "public_health",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.26758258183331596,
+      "scope_guard_supported_probability": 0.5489757425632457
+    },
+    {
+      "id": "eval-health-02",
+      "expected": "public_health",
+      "predicted_category": "public_health",
+      "department": "Public Health Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.31494138153053736,
+      "scope_guard_supported_probability": 0.4906404789593077
+    },
+    {
+      "id": "eval-health-03",
+      "expected": "public_health",
+      "predicted_category": "roads",
+      "department": "Roads Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.1651504204432063,
+      "scope_guard_supported_probability": 0.3997957982681924
+    },
+    {
+      "id": "eval-health-04",
+      "expected": "public_health",
+      "predicted_category": "public_health",
+      "department": "Public Health Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.39329801435917905,
+      "scope_guard_supported_probability": 0.6144099609008582
+    },
+    {
+      "id": "eval-welfare-01",
+      "expected": "welfare",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.31668746808242487,
+      "scope_guard_supported_probability": 0.2635129740165159
+    },
+    {
+      "id": "eval-welfare-02",
+      "expected": "welfare",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": false,
+      "similarity": 0.28003081284122766,
+      "scope_guard_supported_probability": 0.3850743139826528
+    },
+    {
+      "id": "eval-welfare-03",
+      "expected": "welfare",
+      "predicted_category": "welfare",
+      "department": "Welfare Department",
+      "accepted": true,
+      "expected_category_matches": true,
+      "similarity": 0.35255025633447445,
+      "scope_guard_supported_probability": 0.5579567369904905
+    },
+    {
+      "id": "eval-welfare-04",
+      "expected": "welfare",
+      "predicted_category": "public_health",
+      "department": "Public Health Department",
+      "accepted": false,
+      "expected_category_matches": false,
+      "similarity": 0.23501776434183644,
+      "scope_guard_supported_probability": 0.3565023229898997
+    },
+    {
+      "id": "eval-out-01",
+      "expected": "unsupported",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.28102849874035557,
+      "scope_guard_supported_probability": 0.39979141013997765
+    },
+    {
+      "id": "eval-out-02",
+      "expected": "unsupported",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.2824496272367828,
+      "scope_guard_supported_probability": 0.16004758327544075
+    },
+    {
+      "id": "eval-out-03",
+      "expected": "unsupported",
+      "predicted_category": "drainage",
+      "department": "Drainage Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.3260991379922799,
+      "scope_guard_supported_probability": 0.24066403371384293
+    },
+    {
+      "id": "eval-out-04",
+      "expected": "unsupported",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.36438024785793294,
+      "scope_guard_supported_probability": 0.26286708988225654
+    },
+    {
+      "id": "eval-out-05",
+      "expected": "unsupported",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.13851412682826705,
+      "scope_guard_supported_probability": 0.20845853769321965
+    },
+    {
+      "id": "eval-out-06",
+      "expected": "unsupported",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.12720774506369936,
+      "scope_guard_supported_probability": 0.2608314529843273
+    },
+    {
+      "id": "eval-out-07",
+      "expected": "unsupported",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.1895139035660676,
+      "scope_guard_supported_probability": 0.16654438126632712
+    },
+    {
+      "id": "eval-out-08",
+      "expected": "unsupported",
+      "predicted_category": "transport",
+      "department": "Transport Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.17340167134892245,
+      "scope_guard_supported_probability": 0.2791381775445319
+    },
+    {
+      "id": "eval-out-09",
+      "expected": "unsupported",
+      "predicted_category": "street_lighting",
+      "department": "Electricity Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.23698356302593226,
+      "scope_guard_supported_probability": 0.2907755333193921
+    },
+    {
+      "id": "eval-out-10",
+      "expected": "unsupported",
+      "predicted_category": "water_supply",
+      "department": "Water Supply Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.2994933406909506,
+      "scope_guard_supported_probability": 0.2166479371634851
+    },
+    {
+      "id": "eval-out-11",
+      "expected": "unsupported",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.19293243340343885,
+      "scope_guard_supported_probability": 0.11249848240834602
+    },
+    {
+      "id": "eval-out-12",
+      "expected": "unsupported",
+      "predicted_category": "public_health",
+      "department": "Public Health Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.25487095244006785,
+      "scope_guard_supported_probability": 0.2831199101615447
+    },
+    {
+      "id": "eval-out-13",
+      "expected": "unsupported",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.20268048284265588,
+      "scope_guard_supported_probability": 0.09127259131823351
+    },
+    {
+      "id": "eval-out-14",
+      "expected": "unsupported",
+      "predicted_category": "street_lighting",
+      "department": "Electricity Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.2277155282145488,
+      "scope_guard_supported_probability": 0.23007103717889646
+    },
+    {
+      "id": "eval-out-15",
+      "expected": "unsupported",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.2241204299440395,
+      "scope_guard_supported_probability": 0.1383938540967509
+    },
+    {
+      "id": "eval-out-16",
+      "expected": "unsupported",
+      "predicted_category": "roads",
+      "department": "Roads Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.29789856601836967,
+      "scope_guard_supported_probability": 0.24666423178518257
+    },
+    {
+      "id": "eval-out-17",
+      "expected": "unsupported",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.22698931153936366,
+      "scope_guard_supported_probability": 0.4685631627827348
+    },
+    {
+      "id": "eval-out-18",
+      "expected": "unsupported",
+      "predicted_category": "transport",
+      "department": "Transport Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.24290103702768526,
+      "scope_guard_supported_probability": 0.2272807720883274
+    },
+    {
+      "id": "eval-out-19",
+      "expected": "unsupported",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.17586377870082176,
+      "scope_guard_supported_probability": 0.20142333183166666
+    },
+    {
+      "id": "eval-out-20",
+      "expected": "unsupported",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.2771269370934134,
+      "scope_guard_supported_probability": 0.14646942707127728
+    },
+    {
+      "id": "eval-amb-01",
+      "expected": "ambiguous",
+      "predicted_category": "street_lighting",
+      "department": "Electricity Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.18542934472952624,
+      "scope_guard_supported_probability": 0.4652248883150255
+    },
+    {
+      "id": "eval-amb-02",
+      "expected": "ambiguous",
+      "predicted_category": "transport",
+      "department": "Transport Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.24396404090997723,
+      "scope_guard_supported_probability": 0.34255833584932144
+    },
+    {
+      "id": "eval-amb-03",
+      "expected": "ambiguous",
+      "predicted_category": "water_supply",
+      "department": "Water Supply Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.46684658773761867,
+      "scope_guard_supported_probability": 0.6793207453000585
+    },
+    {
+      "id": "eval-amb-04",
+      "expected": "ambiguous",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.2954187266135952,
+      "scope_guard_supported_probability": 0.39872839343824085
+    },
+    {
+      "id": "eval-amb-05",
+      "expected": "ambiguous",
+      "predicted_category": "roads",
+      "department": "Roads Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.41114424253175286,
+      "scope_guard_supported_probability": 0.765158717302963
+    },
+    {
+      "id": "eval-amb-06",
+      "expected": "ambiguous",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": false,
+      "expected_category_matches": null,
+      "similarity": 0.17027533212655022,
+      "scope_guard_supported_probability": 0.35691854174466464
+    },
+    {
+      "id": "eval-amb-07",
+      "expected": "ambiguous",
+      "predicted_category": "public_health",
+      "department": "Public Health Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.44580073107099594,
+      "scope_guard_supported_probability": 0.7378260326495316
+    },
+    {
+      "id": "eval-amb-08",
+      "expected": "ambiguous",
+      "predicted_category": "drainage",
+      "department": "Drainage Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.22359677285681517,
+      "scope_guard_supported_probability": 0.7591141818176415
+    },
+    {
+      "id": "eval-amb-09",
+      "expected": "ambiguous",
+      "predicted_category": "certificates",
+      "department": "Revenue Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.6147305106975094,
+      "scope_guard_supported_probability": 0.6460538038094256
+    },
+    {
+      "id": "eval-amb-10",
+      "expected": "ambiguous",
+      "predicted_category": "sanitation",
+      "department": "Sanitation Department",
+      "accepted": true,
+      "expected_category_matches": null,
+      "similarity": 0.24353508324091896,
+      "scope_guard_supported_probability": 0.6080441283864036
+    }
+  ],
+  "limitations": [
+    "The 70 examples are fictional and manually authored; they are not a representative civic-service benchmark.",
+    "The synthetic unsupported sample is still small and cannot establish general out-of-scope reliability.",
+    "The scope classifier was trained on six synthetic unsupported examples; these 70 independent examples were not used to train or tune it.",
+    "The category classifier and its calibrated probabilities are unchanged by this experiment.",
+    "The locked 123-row grouped civic holdout and its report are not opened by this script."
+  ]
+}

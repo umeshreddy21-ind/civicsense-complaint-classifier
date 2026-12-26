@@ -1,0 +1,70 @@
+{"id":"eval-water-01","label":"water_supply","synthetic":true,"text":"Our apartment row has received no water from the public supply since Monday."}
+{"id":"eval-water-02","label":"water_supply","synthetic":true,"text":"Water reaches our village only once every five days."}
+{"id":"eval-water-03","label":"water_supply","synthetic":true,"text":"The municipal pipeline is leaking and the nearby homes have no usable supply."}
+{"id":"eval-water-04","label":"water_supply","synthetic":true,"text":"The public drinking water point in the neighborhood has been dry all week."}
+{"id":"eval-sanitation-01","label":"sanitation","synthetic":true,"text":"Garbage has not been collected from the homes on our street since last week."}
+{"id":"eval-sanitation-02","label":"sanitation","synthetic":true,"text":"The waste truck skips our lane every collection day."}
+{"id":"eval-sanitation-03","label":"sanitation","synthetic":true,"text":"Rubbish is overflowing from the public bins near the bus stand."}
+{"id":"eval-sanitation-04","label":"sanitation","synthetic":true,"text":"The municipal crew left the collected waste piled beside the road."}
+{"id":"eval-roads-01","label":"roads","synthetic":true,"text":"Large potholes on the road are forcing vehicles into oncoming traffic."}
+{"id":"eval-roads-02","label":"roads","synthetic":true,"text":"The public road has sunk near the water tank and needs repair."}
+{"id":"eval-roads-03","label":"roads","synthetic":true,"text":"A broken section of roadway is difficult for older residents to cross."}
+{"id":"eval-roads-04","label":"roads","synthetic":true,"text":"The footpath outside the government school has loose and uneven paving."}
+{"id":"eval-electricity-01","label":"electricity","synthetic":true,"text":"There has been no electricity in our locality since morning."}
+{"id":"eval-electricity-02","label":"electricity","synthetic":true,"text":"Our street is experiencing frequent power cuts."}
+{"id":"eval-electricity-03","label":"electricity","synthetic":true,"text":"The electricity supply keeps going off every evening."}
+{"id":"eval-electricity-04","label":"electricity","synthetic":true,"text":"Several homes in the colony have no power after a line failure."}
+{"id":"eval-lighting-01","label":"street_lighting","synthetic":true,"text":"Streetlights have stopped working on our road."}
+{"id":"eval-lighting-02","label":"street_lighting","synthetic":true,"text":"The streetlights near our house are not turning on."}
+{"id":"eval-lighting-03","label":"street_lighting","synthetic":true,"text":"Our street has been dark for several nights because the streetlights are broken."}
+{"id":"eval-lighting-04","label":"street_lighting","synthetic":true,"text":"Several streetlights in our locality need repair."}
+{"id":"eval-transport-01","label":"transport","synthetic":true,"text":"Government buses are not stopping at our bus stop."}
+{"id":"eval-transport-02","label":"transport","synthetic":true,"text":"Buses on our route are frequently delayed."}
+{"id":"eval-transport-03","label":"transport","synthetic":true,"text":"Our area has very limited public bus service."}
+{"id":"eval-transport-04","label":"transport","synthetic":true,"text":"Government buses on our route are frequently skipping scheduled stops, leaving passengers waiting for a long time."}
+{"id":"eval-drainage-01","label":"drainage","synthetic":true,"text":"A blocked roadside drain has caused rainwater to enter several houses."}
+{"id":"eval-drainage-02","label":"drainage","synthetic":true,"text":"The public drainage channel is overflowing after even light rain."}
+{"id":"eval-drainage-03","label":"drainage","synthetic":true,"text":"Stagnant water has remained in the street because the storm drain is clogged."}
+{"id":"eval-drainage-04","label":"drainage","synthetic":true,"text":"An uncovered municipal drain beside the walkway is a danger to pedestrians."}
+{"id":"eval-certificates-01","label":"certificates","synthetic":true,"text":"The government office has not given me the income certificate I applied for."}
+{"id":"eval-certificates-02","label":"certificates","synthetic":true,"text":"I need help receiving a delayed public residence document."}
+{"id":"eval-certificates-03","label":"certificates","synthetic":true,"text":"The local authority has not corrected my name on an official certificate."}
+{"id":"eval-certificates-04","label":"certificates","synthetic":true,"text":"My application for a government birth record remains pending at the service centre."}
+{"id":"eval-health-01","label":"public_health","synthetic":true,"text":"The government clinic in our ward has been without a doctor this week."}
+{"id":"eval-health-02","label":"public_health","synthetic":true,"text":"The public health centre announced a screening camp but nobody arrived to run it."}
+{"id":"eval-health-03","label":"public_health","synthetic":true,"text":"The municipal clinic is out of basic medicines for patients."}
+{"id":"eval-health-04","label":"public_health","synthetic":true,"text":"There is a mosquito problem around the public health centre and no inspection has happened."}
+{"id":"eval-welfare-01","label":"welfare","synthetic":true,"text":"My government assistance payment has not reached my account this month."}
+{"id":"eval-welfare-02","label":"welfare","synthetic":true,"text":"The district office has not approved my public disability support application."}
+{"id":"eval-welfare-03","label":"welfare","synthetic":true,"text":"I need an update about my government pension eligibility review."}
+{"id":"eval-welfare-04","label":"welfare","synthetic":true,"text":"The public benefits office has not responded about my food subsidy."}
+{"id":"eval-out-01","label":"unsupported","synthetic":true,"text":"I want to apply for a new passport, but the online booking calendar shows no appointments."}
+{"id":"eval-out-02","label":"unsupported","synthetic":true,"text":"The passport website will not let me pay the application fee for my travel document."}
+{"id":"eval-out-03","label":"unsupported","synthetic":true,"text":"I cannot unlock my online banking profile after entering the wrong password."}
+{"id":"eval-out-04","label":"unsupported","synthetic":true,"text":"My credit union transfer is pending and the recipient has not received the money."}
+{"id":"eval-out-05","label":"unsupported","synthetic":true,"text":"The shop sent me a different item from the one I purchased."}
+{"id":"eval-out-06","label":"unsupported","synthetic":true,"text":"A parcel from a private courier was delivered to another building."}
+{"id":"eval-out-07","label":"unsupported","synthetic":true,"text":"The airline website will not save my seat choice for an upcoming trip."}
+{"id":"eval-out-08","label":"unsupported","synthetic":true,"text":"My hotel charged a cancellation fee even though I cancelled on time."}
+{"id":"eval-out-09","label":"unsupported","synthetic":true,"text":"The streaming app is charging me for a plan I already cancelled."}
+{"id":"eval-out-10","label":"unsupported","synthetic":true,"text":"I need technical help with my personal laptop's wireless connection."}
+{"id":"eval-out-11","label":"unsupported","synthetic":true,"text":"A private clinic has not emailed the receipt for my checkup."}
+{"id":"eval-out-12","label":"unsupported","synthetic":true,"text":"My health insurer says my claim is missing a receipt."}
+{"id":"eval-out-13","label":"unsupported","synthetic":true,"text":"I cannot change the password for my personal email account."}
+{"id":"eval-out-14","label":"unsupported","synthetic":true,"text":"The commercial internet company has not fixed the router at my home."}
+{"id":"eval-out-15","label":"unsupported","synthetic":true,"text":"My restaurant delivery arrived cold and I want the charge reversed."}
+{"id":"eval-out-16","label":"unsupported","synthetic":true,"text":"I want to reschedule a private dental appointment."}
+{"id":"eval-out-17","label":"unsupported","synthetic":true,"text":"A department store has not refunded a returned kitchen appliance."}
+{"id":"eval-out-18","label":"unsupported","synthetic":true,"text":"The ride sharing service added a fee to my cancelled trip."}
+{"id":"eval-out-19","label":"unsupported","synthetic":true,"text":"I cannot access the photos saved in my paid cloud account."}
+{"id":"eval-out-20","label":"unsupported","synthetic":true,"text":"The private gym has not stopped billing my cancelled membership."}
+{"id":"eval-amb-01","label":"ambiguous","synthetic":true,"text":"The lights outside are off and I cannot tell who is responsible."}
+{"id":"eval-amb-02","label":"ambiguous","synthetic":true,"text":"The bus was late and I missed my appointment."}
+{"id":"eval-amb-03","label":"ambiguous","synthetic":true,"text":"The water is not working in the building."}
+{"id":"eval-amb-04","label":"ambiguous","synthetic":true,"text":"I have a problem with my certificate account."}
+{"id":"eval-amb-05","label":"ambiguous","synthetic":true,"text":"There is a large hole where people walk."}
+{"id":"eval-amb-06","label":"ambiguous","synthetic":true,"text":"My benefit was not paid and I am not sure where to ask."}
+{"id":"eval-amb-07","label":"ambiguous","synthetic":true,"text":"A service has stopped in our area."}
+{"id":"eval-amb-08","label":"ambiguous","synthetic":true,"text":"A drain is making an unpleasant noise."}
+{"id":"eval-amb-09","label":"ambiguous","synthetic":true,"text":"The application says it is still pending."}
+{"id":"eval-amb-10","label":"ambiguous","synthetic":true,"text":"Something is blocking access near the office."}
