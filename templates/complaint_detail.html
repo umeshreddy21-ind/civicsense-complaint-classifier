@@ -20,7 +20,6 @@
     <p><b>Category</b><br>{{ complaint.category|replace('_',' ')|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.category_confidence * 100) }}%</span></p>
     <p><b>Predicted department</b><br>{{ complaint.department }} <span class="confidence-inline">{{ '%.1f'|format(complaint.department_confidence * 100) }}%</span></p>
     <p><b>Urgency</b><br>{{ complaint.urgency|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.urgency_confidence * 100) }}%</span></p>
-    <p class="notice info">AI suggestions are not official determinations or guaranteed outcomes.</p>
   </section>
   <section class="card wide status-history-card">
     <h2>Status history</h2>
