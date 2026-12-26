@@ -130,7 +130,9 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("script-src 'self'", home.headers["Content-Security-Policy"])
             self.assertIn(b"Smarter classification for better civic services.", home.data)
             self.assertIn(b"Natural Language Processing and machine learning", home.data)
-            self.assertIn(b"CivicSense is not an official government service.", home.data)
+            self.assertNotIn(b"CivicSense is not an official government service.", home.data)
+            self.assertNotIn("Private preview · Public descriptions are not stored".encode(), home.data)
+            self.assertNotIn(b"A prototype for exploring AI-assisted civic service triage.", home.data)
             self.assertNotIn(b"Independent Student Project", home.data)
             for removed in (b"Built for learning.", b"This site is not connected to a government office", b"Your text is used to generate this preview and is not saved to complaint history.", b"AI suggestions are for demonstration only.", b"Please review them before using them."):
                 self.assertNotIn(removed, home.data)
