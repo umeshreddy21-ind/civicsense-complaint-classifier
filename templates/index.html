@@ -11,7 +11,7 @@
   <aside class="hero-aside"><div class="aside-icon">✦</div><p class="aside-label">From description to direction</p><div class="flow-step"><b>01</b><span>Describe the issue</span></div><div class="flow-step"><b>02</b><span>Review model suggestions</span></div><div class="flow-step"><b>03</b><span>Choose what to do next</span></div><p class="aside-small">A prototype for exploring AI-assisted civic service triage.</p></aside>
 </section>
 <section class="section-grid" id="classify">
-  <div><span class="eyebrow">CLASSIFIER PREVIEW</span><h2>What needs attention?</h2><p class="muted">Share the service issue and see a model recommendation. The preview does not file or send a complaint.</p></div>
+  <div><span class="eyebrow">CLASSIFIER PREVIEW</span><h2>What needs attention?</h2></div>
   <div class="card form-card">
     {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
     {% if not model_ready %}<div class="notice warn">The trained model is not available at the moment.</div>{% endif %}
@@ -31,5 +31,5 @@
   </section>
   {% else %}<section class="notice warn result-rejection" role="status"><b>We could not safely classify this as a supported civic service.</b><p>{{ result.message }}</p><span>No unrelated department was suggested. This preview did not save your description.</span></section>{% endif %}
 {% endif %}
-<section class="disclaimer"><b>About this demonstration</b><span>CivicSense is an independent student project, not a government service. Model confidence is not a verified probability of resolution. For urgent safety situations, contact local emergency services directly.</span></section>
 {% endblock %}
+

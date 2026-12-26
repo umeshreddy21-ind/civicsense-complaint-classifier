@@ -13,7 +13,7 @@ import os
 import re
 import secrets
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -25,7 +25,7 @@ from flask_login import LoginManager, current_user, login_required, login_user, 
 from flask_wtf.csrf import CSRFProtect
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import ALLOWED_STATUSES, STATUS_OPTIONS, Complaint, User, db
@@ -70,6 +70,52 @@ def _valid_next_url(target: str | None) -> bool:
 
 def _clean_text(value: str, limit: int) -> str:
     return re.sub(r"\s+", " ", (value or "")).strip()[:limit]
+
+
+def _parse_filter_date(value: str) -> date | None:
+    """Parse the strict YYYY-MM-DD format sent by an HTML date input."""
+    if not value:
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.isoformat() == value else None
+
+
+def _admin_dashboard_return_url() -> str:
+    """Return to the current admin view without trusting unbounded query values."""
+    limits = {
+        "q": 120,
+        "category": 120,
+        "department": 120,
+        "urgency": 40,
+        "status": 32,
+        "date_from": 10,
+        "date_to": 10,
+    }
+    arguments = {
+        key: _clean_text(request.args.get(key, ""), limit)
+        for key, limit in limits.items()
+    }
+    try:
+        arguments["page"] = max(1, int(request.args.get("page", "1")))
+    except (TypeError, ValueError):
+        arguments["page"] = 1
+    return url_for("admin_dashboard", **arguments)
+
+
+def _rollback_database_error(operation: str, error: SQLAlchemyError) -> None:
+    """Rollback a failed write and log only a safe error class."""
+    try:
+        db.session.rollback()
+    except SQLAlchemyError as rollback_error:
+        current_app.logger.error(
+            "%s rollback failed (%s)", operation, type(rollback_error).__name__
+        )
+        capture_exception(rollback_error)
+    current_app.logger.error("%s failed (%s)", operation, type(error).__name__)
+    capture_exception(error)
 
 
 def _feature_unavailable():
@@ -293,24 +339,38 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
     def register():
         if current_user.is_authenticated:
             return redirect(url_for("dashboard"))
+        values = {"full_name": "", "email": "", "phone_number": ""}
+        field_errors = {}
         if request.method == "POST":
-            name = _clean_text(request.form.get("full_name", ""), FIELD_LIMITS["full_name"])
-            email = _clean_text(request.form.get("email", ""), 254).casefold()
-            phone = _clean_text(request.form.get("phone_number", ""), 32) or None
+            raw_name = request.form.get("full_name", "")
+            raw_email = request.form.get("email", "")
+            raw_phone = request.form.get("phone_number", "")
+            values = {
+                "full_name": _clean_text(raw_name, FIELD_LIMITS["full_name"]),
+                "email": _clean_text(raw_email, 254).casefold(),
+                "phone_number": _clean_text(raw_phone, 32),
+            }
+            name = values["full_name"]
+            email = values["email"]
+            phone = values["phone_number"] or None
             password = request.form.get("password", "")
-            if not name or len(name) > FIELD_LIMITS["full_name"]:
-                flash("Enter your name (up to 120 characters).", "error")
-            elif not EMAIL_RE.fullmatch(email):
-                flash("Enter a valid email address.", "error")
-            elif phone and not PHONE_RE.fullmatch(phone):
-                flash("Enter a valid phone number or leave it blank.", "error")
-            elif len(password) < 12 or len(password) > 256:
-                flash("Use a password between 12 and 256 characters.", "error")
-            elif request.form.get("profile_consent") != "yes":
-                flash("Consent is required to create and maintain your profile.", "error")
-            elif db.session.scalar(select(User.user_id).where(func.lower(User.email) == email)):
-                flash("An account already uses that email address.", "error")
-            else:
+            if not name or len(raw_name) > FIELD_LIMITS["full_name"]:
+                field_errors["full_name"] = "Enter your name using up to 120 characters."
+            if not EMAIL_RE.fullmatch(email):
+                field_errors["email"] = "Enter a valid email address."
+            if len(raw_phone) > 32 or (phone and not PHONE_RE.fullmatch(phone)):
+                field_errors["phone_number"] = "Enter a valid phone number or leave it blank."
+            if len(password) < 12 or len(password) > 256:
+                field_errors["password"] = "Use a password between 12 and 256 characters."
+            if request.form.get("profile_consent") != "yes":
+                field_errors["profile_consent"] = "Consent is required to create and maintain your profile."
+            if not field_errors:
+                existing_user = db.session.scalar(
+                    select(User.user_id).where(func.lower(User.email) == email)
+                )
+                if existing_user:
+                    field_errors["email"] = "An account already uses that email address."
+            if not field_errors:
                 user = User(full_name=name, email=email, phone_number=phone, password_hash=generate_password_hash(password), profile_consent_at=datetime.now(timezone.utc))
                 db.session.add(user)
                 try:
@@ -318,10 +378,13 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
                     login_user(user, remember=False, fresh=True)
                     flash("Your account is ready. Complaint submission is still a demonstration workflow.", "success")
                     return redirect(url_for("dashboard"))
-                except IntegrityError:
-                    db.session.rollback()
-                    flash("An account already uses that email address.", "error")
-        return render_template("register.html")
+                except IntegrityError as exc:
+                    _rollback_database_error("Account registration", exc)
+                    field_errors["email"] = "An account already uses that email address."
+                except SQLAlchemyError as exc:
+                    _rollback_database_error("Account registration", exc)
+                    flash("Your account could not be saved. Please try again.", "error")
+        return render_template("register.html", values=values, field_errors=field_errors)
 
     @app.route("/login", methods=["GET", "POST"])
     @account_feature_required
@@ -354,20 +417,32 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
     @account_feature_required
     @login_required
     def profile():
+        values = {"full_name": current_user.full_name, "phone_number": current_user.phone_number or ""}
+        field_errors = {}
         if request.method == "POST":
-            name = _clean_text(request.form.get("full_name", ""), FIELD_LIMITS["full_name"])
-            phone = _clean_text(request.form.get("phone_number", ""), 32) or None
-            if not name:
-                flash("Name is required.", "error")
-            elif phone and not PHONE_RE.fullmatch(phone):
-                flash("Enter a valid phone number or leave it blank.", "error")
-            else:
+            raw_name = request.form.get("full_name", "")
+            raw_phone = request.form.get("phone_number", "")
+            values = {
+                "full_name": _clean_text(raw_name, FIELD_LIMITS["full_name"]),
+                "phone_number": _clean_text(raw_phone, 32),
+            }
+            name = values["full_name"]
+            phone = values["phone_number"] or None
+            if not name or len(raw_name) > FIELD_LIMITS["full_name"]:
+                field_errors["full_name"] = "Enter your name using up to 120 characters."
+            if len(raw_phone) > 32 or (phone and not PHONE_RE.fullmatch(phone)):
+                field_errors["phone_number"] = "Enter a valid phone number or leave it blank."
+            if not field_errors:
                 current_user.full_name = name
                 current_user.phone_number = phone
-                db.session.commit()
-                flash("Profile updated.", "success")
-                return redirect(url_for("profile"))
-        return render_template("profile.html", user=current_user)
+                try:
+                    db.session.commit()
+                    flash("Profile updated.", "success")
+                    return redirect(url_for("profile"))
+                except SQLAlchemyError as exc:
+                    _rollback_database_error("Profile update", exc)
+                    flash("Your profile could not be saved. Please try again.", "error")
+        return render_template("profile.html", user=current_user, values=values, field_errors=field_errors)
 
     @app.route("/complaints/new", methods=["GET", "POST"])
     @account_feature_required
@@ -375,36 +450,51 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
     def new_complaint():
         if current_user.account_status != "active":
             abort(403)
+        values = {}
+        field_errors = {}
+        consent_given = False
         if request.method == "POST":
-            description = _clean_text(request.form.get("complaint_description", ""), MAX_COMPLAINT_LENGTH)
+            raw_description = request.form.get("complaint_description", "")
+            description = _clean_text(raw_description, MAX_COMPLAINT_LENGTH)
             values = {key: _clean_text(request.form.get(key, ""), limit) for key, limit in FIELD_LIMITS.items() if key != "full_name"}
-            landmark = values.pop("landmark", "") or None
+            values["complaint_description"] = description
+            consent_given = request.form.get("complaint_consent") == "yes"
             if len(description) < MIN_COMPLAINT_LENGTH:
-                flash(f"Describe the civic issue in at least {MIN_COMPLAINT_LENGTH} characters.", "error")
+                field_errors["complaint_description"] = f"Describe the issue in at least {MIN_COMPLAINT_LENGTH} characters."
+            elif len(raw_description) > MAX_COMPLAINT_LENGTH:
+                field_errors["complaint_description"] = f"Keep the description under {MAX_COMPLAINT_LENGTH} characters."
             elif any(char.isalpha() and not char.isascii() for char in description):
-                flash("Please describe the issue in English.", "error")
-            elif any(not value for value in values.values()):
-                flash("District, city, area and street address are required.", "error")
-            elif request.form.get("complaint_consent") != "yes":
-                flash("Consent is required before storing this demonstration complaint.", "error")
-            else:
+                field_errors["complaint_description"] = "Please describe the issue in English."
+            for field_name in ("district", "city", "area", "street_address"):
+                raw_value = request.form.get(field_name, "")
+                if not values.get(field_name):
+                    field_errors[field_name] = "This field is required."
+                elif len(raw_value) > FIELD_LIMITS[field_name]:
+                    field_errors[field_name] = f"Keep this field under {FIELD_LIMITS[field_name]} characters."
+            if len(request.form.get("landmark", "")) > FIELD_LIMITS["landmark"]:
+                field_errors["landmark"] = f"Keep this field under {FIELD_LIMITS['landmark']} characters."
+            if not consent_given:
+                field_errors["complaint_consent"] = "Consent is required before saving this complaint."
+
+            photo = None
+            photo_mime = None
+            if not field_errors:
                 photo, photo_mime, photo_error = _sanitize_photo(request.files.get("photo"))
                 if photo_error:
-                    flash(photo_error, "error")
+                    field_errors["photo"] = photo_error
+
+            if not field_errors:
+                if not model_service.ready:
+                    flash("The classifier is unavailable. Please try again later.", "error")
                 else:
-                    if not model_service.ready:
+                    try:
+                        prediction = model_service.predict(description)
+                    except (RuntimeError, ValueError) as exc:
+                        capture_exception(exc)
                         prediction = None
-                        flash("The classifier is unavailable. Please try again later.", "error")
-                    else:
-                        try:
-                            prediction = model_service.predict(description)
-                        except (RuntimeError, ValueError) as exc:
-                            capture_exception(exc)
-                            prediction = None
-                            flash("The classifier could not process this description. Please try again.", "error")
-                    if prediction is None:
-                        pass
-                    elif not prediction.get("accepted"):
+                        flash("The classifier could not process this description. Please try again.", "error")
+                if model_service.ready and prediction is not None:
+                    if not prediction.get("accepted"):
                         flash(prediction.get("message", "This complaint is outside the supported civic service categories."), "error")
                     else:
                         category = str(prediction["category"]["value"])
@@ -423,7 +513,7 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
                                 complaint_description=description, user_name=current_user.full_name,
                                 user_email=current_user.email, user_phone=current_user.phone_number,
                                 district=values["district"], city=values["city"], area=values["area"],
-                                street_address=values["street_address"], landmark=landmark,
+                                street_address=values["street_address"], landmark=values.get("landmark") or None,
                                 category_confidence=confidence["category"], department_confidence=confidence["department"],
                                 urgency_confidence=confidence["urgency"], submitted_at=created,
                             )
@@ -432,7 +522,7 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
                                 submitted_name=current_user.full_name, submitted_email=current_user.email,
                                 submitted_phone=current_user.phone_number, complaint_description=description,
                                 district=values["district"], city=values["city"], area=values["area"],
-                                street_address=values["street_address"], landmark=landmark,
+                                street_address=values["street_address"], landmark=values.get("landmark") or None,
                                 category=category, department=predicted_department, urgency=urgency,
                                 category_confidence=confidence["category"], department_confidence=confidence["department"],
                                 urgency_confidence=confidence["urgency"], complaint_status="Pending",
@@ -444,10 +534,18 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
                             try:
                                 db.session.commit()
                                 return redirect(url_for("complaint_detail", complaint_id=complaint.complaint_id))
-                            except IntegrityError:
-                                db.session.rollback()
-                                flash("The complaint could not be saved. Please retry.", "error")
-        return render_template("complaint_form.html", values=request.form if request.method == "POST" else {})
+                            except IntegrityError as exc:
+                                _rollback_database_error("Complaint creation", exc)
+                                flash("The complaint could not be saved. Please refresh and try again.", "error")
+                            except SQLAlchemyError as exc:
+                                _rollback_database_error("Complaint creation", exc)
+                                flash("The complaint could not be saved. Please try again.", "error")
+        return render_template(
+            "complaint_form.html",
+            values=values,
+            field_errors=field_errors,
+            consent_given=consent_given,
+        )
 
     @app.get("/dashboard")
     @account_feature_required
@@ -507,29 +605,77 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
     def admin_dashboard():
         total = db.session.scalar(select(func.count(Complaint.id))) or 0
         statuses = {status: db.session.scalar(select(func.count(Complaint.id)).where(Complaint.complaint_status == status)) or 0 for status in STATUS_OPTIONS}
-        statement = select(Complaint).order_by(Complaint.created_at.desc())
         query = _clean_text(request.args.get("q", ""), 120)
         category_filter = _clean_text(request.args.get("category", ""), 120)
         department_filter = _clean_text(request.args.get("department", ""), 120)
         urgency_filter = _clean_text(request.args.get("urgency", ""), 40)
+        status_filter = _clean_text(request.args.get("status", ""), 32)
+        if status_filter and status_filter not in ALLOWED_STATUSES:
+            flash("Choose a listed complaint status filter.", "error")
+            status_filter = ""
+        date_from_value = _clean_text(request.args.get("date_from", ""), 10)
+        date_to_value = _clean_text(request.args.get("date_to", ""), 10)
+        date_from = _parse_filter_date(date_from_value)
+        date_to = _parse_filter_date(date_to_value)
+        if (date_from_value and date_from is None) or (date_to_value and date_to is None):
+            flash("Enter valid dates using YYYY-MM-DD.", "error")
+            date_from = None
+            date_to = None
+        if date_from and date_to and date_from > date_to:
+            flash("The start date must be on or before the end date.", "error")
+            date_from = None
+            date_to = None
+
+        conditions = []
         if query:
             escaped = query.replace("%", "\\%").replace("_", "\\_")
-            statement = statement.where(
+            conditions.append(
                 Complaint.complaint_id.ilike(f"%{escaped}%", escape="\\") |
                 Complaint.category.ilike(f"%{escaped}%", escape="\\") |
                 Complaint.department.ilike(f"%{escaped}%", escape="\\") |
-                Complaint.urgency.ilike(f"%{escaped}%", escape="\\")
+                Complaint.urgency.ilike(f"%{escaped}%", escape="\\") |
+                Complaint.complaint_description.ilike(f"%{escaped}%", escape="\\")
             )
         if category_filter:
-            statement = statement.where(Complaint.category == category_filter)
+            conditions.append(Complaint.category == category_filter)
         if department_filter:
-            statement = statement.where(Complaint.department == department_filter)
+            conditions.append(Complaint.department == department_filter)
         if urgency_filter:
-            statement = statement.where(Complaint.urgency == urgency_filter)
-        complaints = db.session.scalars(statement.limit(200)).all()
+            conditions.append(Complaint.urgency == urgency_filter)
+        if status_filter:
+            conditions.append(Complaint.complaint_status == status_filter)
+        if date_from:
+            date_from_start = datetime.combine(date_from, datetime.min.time(), tzinfo=timezone.utc)
+            conditions.append(Complaint.created_at >= date_from_start)
+        if date_to:
+            date_to_exclusive = datetime.combine(date_to + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+            conditions.append(Complaint.created_at < date_to_exclusive)
+
+        filtered_count = db.session.scalar(
+            select(func.count()).select_from(select(Complaint.id).where(*conditions).subquery())
+        ) or 0
+        per_page = 25
+        try:
+            requested_page = max(1, int(request.args.get("page", "1")))
+        except (TypeError, ValueError):
+            requested_page = 1
+        page_count = max(1, (filtered_count + per_page - 1) // per_page)
+        page = min(requested_page, page_count)
+        complaints = db.session.scalars(
+            select(Complaint)
+            .where(*conditions)
+            .order_by(Complaint.created_at.desc(), Complaint.id.desc())
+            .limit(per_page)
+            .offset((page - 1) * per_page)
+        ).all()
         category_options = db.session.scalars(select(Complaint.category).distinct().order_by(Complaint.category)).all()
         department_options = db.session.scalars(select(Complaint.department).distinct().order_by(Complaint.department)).all()
         urgency_options = db.session.scalars(select(Complaint.urgency).distinct().order_by(Complaint.urgency)).all()
+        department_summary = db.session.execute(
+            select(Complaint.department, func.count(Complaint.id))
+            .group_by(Complaint.department)
+            .order_by(func.count(Complaint.id).desc(), Complaint.department)
+        ).all()
         for options, selected in (
             (category_options, category_filter),
             (department_options, department_filter),
@@ -546,9 +692,20 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
             category_options=category_options,
             department_options=department_options,
             urgency_options=urgency_options,
+            status_options=STATUS_OPTIONS,
             category_filter=category_filter,
             department_filter=department_filter,
             urgency_filter=urgency_filter,
+            status_filter=status_filter,
+            date_from=date_from_value,
+            date_to=date_to_value,
+            page=page,
+            page_count=page_count,
+            per_page=per_page,
+            filtered_count=filtered_count,
+            showing_start=(page - 1) * per_page + 1 if filtered_count else 0,
+            showing_end=min(page * per_page, filtered_count),
+            department_summary=department_summary,
             pending_deletions=db.session.scalar(select(func.count(User.user_id)).where(User.account_status == "deletion_requested")) or 0,
         )
 
@@ -562,15 +719,32 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         if complaint is None:
             abort(404)
         complaint.complaint_status = status
-        db.session.commit()
+        try:
+            db.session.commit()
+        except SQLAlchemyError as exc:
+            _rollback_database_error("Complaint status update", exc)
+            flash("The status change could not be confirmed. Refresh the dashboard and check the current status before retrying.", "error")
+            return redirect(_admin_dashboard_return_url())
         flash(f"Status updated for {complaint_id}.", "success")
-        return redirect(url_for(
-            "admin_dashboard",
-            q=request.args.get("q", ""),
-            category=request.args.get("category", ""),
-            department=request.args.get("department", ""),
-            urgency=request.args.get("urgency", ""),
-        ))
+        return redirect(_admin_dashboard_return_url())
+
+    @app.post("/admin/complaint/<complaint_id>/delete")
+    @admin_required
+    def admin_delete_complaint(complaint_id: str):
+        if request.form.get("confirm_delete") != "yes":
+            abort(400, description="Confirm deletion of this complaint before continuing.")
+        complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+        if complaint is None:
+            abort(404)
+        db.session.delete(complaint)
+        try:
+            db.session.commit()
+        except SQLAlchemyError as exc:
+            _rollback_database_error("Complaint deletion", exc)
+            flash("The complaint deletion could not be confirmed. Refresh the dashboard to check the record.", "error")
+            return redirect(_admin_dashboard_return_url())
+        flash(f"Complaint {complaint_id} was deleted.", "success")
+        return redirect(_admin_dashboard_return_url())
 
     @app.get("/admin/deletion-requests")
     @admin_required
@@ -639,3 +813,4 @@ atexit.register(_dispose_default_database)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=False)
+

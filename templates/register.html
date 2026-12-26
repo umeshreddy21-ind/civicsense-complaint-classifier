@@ -1,1 +1,38 @@
-{% extends 'base.html' %}{% block title %}Create account{% endblock %}{% block content %}<section class="narrow card auth-card"><span class="eyebrow">CIVICSENSE ACCOUNT</span><h1>Create your profile</h1><p class="muted">Your profile is stored for your complaint history. Public classifier previews remain unsaved.</p><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="full_name">Full name</label><input id="full_name" name="full_name" maxlength="120" autocomplete="name" required><label for="email">Email</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required><label for="phone_number">Phone <span class="optional">optional</span></label><input id="phone_number" name="phone_number" maxlength="32" autocomplete="tel"><label for="password">Password</label><input id="password" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required><p class="hint">Use at least 12 characters.</p><label class="check"><input type="checkbox" name="profile_consent" value="yes" required><span>I consent to CivicSense storing my profile details so I can access account features. I understand this is an educational demonstration.</span></label><button class="button primary full" type="submit">Create account</button></form><p class="muted">Already registered? <a href="{{ url_for('login') }}">Sign in</a>.</p></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="narrow card auth-card">
+  <span class="eyebrow">CIVICSENSE ACCOUNT</span>
+  <h1>Create your profile</h1>
+  <form method="post" data-prevent-duplicate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" maxlength="120" autocomplete="name" value="{{ values.get('full_name', '') }}" required {% if field_errors.get('full_name') %}aria-invalid="true" aria-describedby="full_name-error"{% endif %}>
+    {% if field_errors.get('full_name') %}<p class="field-error" id="full_name-error" role="alert">{{ field_errors.full_name }}</p>{% endif %}
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" maxlength="254" autocomplete="email" value="{{ values.get('email', '') }}" required {% if field_errors.get('email') %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+    {% if field_errors.get('email') %}<p class="field-error" id="email-error" role="alert">{{ field_errors.email }}</p>{% endif %}
+
+    <label for="phone_number">Phone <span class="optional">optional</span></label>
+    <input id="phone_number" name="phone_number" maxlength="32" autocomplete="tel" value="{{ values.get('phone_number', '') }}" {% if field_errors.get('phone_number') %}aria-invalid="true" aria-describedby="phone-error"{% endif %}>
+    {% if field_errors.get('phone_number') %}<p class="field-error" id="phone-error" role="alert">{{ field_errors.phone_number }}</p>{% endif %}
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required {% if field_errors.get('password') %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+    <p class="hint">Use at least 12 characters.</p>
+    {% if field_errors.get('password') %}<p class="field-error" id="password-error" role="alert">{{ field_errors.password }}</p>{% endif %}
+
+    <label class="check" for="profile_consent">
+      <input id="profile_consent" type="checkbox" name="profile_consent" value="yes" required {% if request.form.get('profile_consent') == 'yes' %}checked{% endif %} {% if field_errors.get('profile_consent') %}aria-invalid="true" aria-describedby="profile-consent-error"{% endif %}>
+      <span>I consent to CivicSense storing my profile information to create and maintain my account.</span>
+    </label>
+    {% if field_errors.get('profile_consent') %}<p class="field-error" id="profile-consent-error" role="alert">{{ field_errors.profile_consent }}</p>{% endif %}
+
+    <button class="button primary full" type="submit">Create account</button>
+  </form>
+  <p class="muted">Already registered? <a href="{{ url_for('login') }}">Sign in</a>.</p>
+</section>
+{% endblock %}
+

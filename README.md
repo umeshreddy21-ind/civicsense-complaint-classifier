@@ -74,10 +74,12 @@ The signed-in workflow is separate from the public classifier preview:
 
 - Public /submit requests are classified in memory and never saved.
 - Registration requires consent to store a profile. Complaint creation requires separate consent before storing complaint text, location fields and an optional image.
-- Users can view only their own complaint history and records. Administrators have a separately checked dashboard with search and exact category, department, and urgency filters, plus review status and deletion requests.
+- Users can view only their own complaint history and records. Administrators have a separately checked dashboard with search across references and complaint text, category, department, urgency, status and date filters, department totals, and 25-record pages. Status changes preserve the active filters. Admins can permanently delete one selected complaint after a confirmation prompt and CSRF-protected POST; that route does not delete the user or their other complaints.
 - Passwords are stored as Werkzeug password hashes. Flask-WTF CSRF protection covers state-changing forms. Session cookies are HttpOnly and SameSite=Lax; Render uses Secure cookies.
 - Uploaded JPEG, PNG and WebP files are limited to 5 MB, decoded and re-encoded as JPEG to strip metadata.
 - SQLAlchemy create_all creates missing tables but does not migrate or modify existing table schemas. Apply and review a migration before future schema changes.
+
+Admin status changes catch SQLAlchemy write errors, roll back the session and tell the administrator that the result could not be confirmed so they can refresh and check the stored status. Server logs contain the operation and exception class only; monitoring uses the existing request-data scrubber. Status history is not included: it requires a reviewed schema migration and a defined administrator identity retention policy, while this app currently uses `create_all` rather than a migration tool. Existing status values remain Pending, Reviewed and Resolved.
 
 For local development, run python app.py; it uses data/civicsense_accounts.sqlite. On Render, account features stay disabled unless the existing service has both a PostgreSQL DATABASE_URL and a strong SECRET_KEY of at least 32 characters. The app does not fall back to temporary SQLite for hosted account storage. Set these values in the existing service's private environment settings; do not commit secrets. The blueprint declares them as unsynchronized values and does not create a database or paid resource. Keep the free web service as configured. Until persistent PostgreSQL and the key are configured, the hosted classifier remains a no-save preview.
 
@@ -108,6 +110,16 @@ The model ZIP remains unchanged. build_deployment.py safely extracts its existin
 
 For a checkout of the public repository, first run python build_deployment.py. From the generated app_bundle/CivicSense-Complaint-Classifier directory, run python -m unittest discover -s REPOSITORY_PATH/tests -v and python REPOSITORY_PATH/tests/run_regression_suite.py. Replace REPOSITORY_PATH with the checkout's local folder. This tests the same reassembled source and model artifacts that Render builds. The regression probe does not access the locked holdout.
 
-The fixed Flask route probe currently matches 6 of 8 expected examples. The electricity and public transport complaints are falsely rejected by the existing scope gate; the bank and passport examples are rejected. Full actual category, department, urgency and calibrated confidence outputs are recorded in tests/application_regression_report.json. These eight examples are a small smoke set, not evidence of reliable general out-of-scope detection. The AI artifacts and untouched 123-row grouped holdout were not changed or used for selection or threshold tuning in this application work.
+The fixed Flask route probe currently matches 6 of 8 expected examples. The electricity and public transport complaints are falsely rejected by the existing scope gate; the bank and passport examples are rejected. In the artifact metadata, the nonzero minimum scope feature is nearest training-text character TF-IDF cosine similarity (`0.273877`). The electricity and public transport smoke examples score `0.2479` and `0.2716`, respectively, while the sanitation smoke example scores `0.5006`; each is an inference-time diagnosis, not new threshold-selection evidence. Full actual category, department, urgency and calibrated confidence outputs are recorded in `tests/application_regression_report.json`. These eight examples are a small smoke set, not evidence of reliable general out-of-scope detection. The AI artifacts and untouched 123-row grouped holdout were not changed or used for selection or threshold tuning in this application work. This UI and database-management change does not claim a classifier improvement.
+
+The application tests use temporary local SQLite databases and fictional users/complaints. Run them against the same freshly assembled source and model files used by Render from the generated `app_bundle/CivicSense-Complaint-Classifier` directory:
+
+```powershell
+python -m unittest discover -s REPOSITORY_PATH/tests -v
+python REPOSITORY_PATH/tests/run_regression_suite.py
+python -m compileall -q REPOSITORY_PATH
+python -m pip check
+```
 
 The deployable account workflow requires a real persistent PostgreSQL service to verify database availability and migrations. This change does not create or attach a Render database and must not be deployed until the existing service's PostgreSQL URL and SECRET_KEY have been reviewed and configured.
+

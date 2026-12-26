@@ -4,57 +4,86 @@
 <section class="page-heading">
   <span class="eyebrow">ADMINISTRATION</span>
   <h1>Complaint overview</h1>
-  <p>Review demonstration records and update internal statuses. Nothing is forwarded to a department.</p>
+  <p>Review saved demonstration records and manage their internal status.</p>
 </section>
-<section class="stats-grid">
+
+<section class="stats-grid" aria-label="Complaint totals">
   <article class="stat-card"><span>All records</span><strong>{{ total }}</strong></article>
   {% for status,count in statuses.items() %}<article class="stat-card"><span>{{ status }}</span><strong>{{ count }}</strong></article>{% endfor %}
   <article class="stat-card"><span>Deletion requests</span><strong>{{ pending_deletions }}</strong><a href="{{ url_for('admin_deletion_requests') }}">Review queue →</a></article>
 </section>
+
 <section class="section-block">
-  <form class="admin-filter-form" method="get">
-    <label for="q">Search by reference, category, department or urgency
-      <input id="q" name="q" value="{{ query }}" maxlength="120">
+  <div class="section-title"><h2>Records by department</h2></div>
+  {% if department_summary %}
+  <div class="department-summary" aria-label="Department complaint counts">
+    {% for department,count in department_summary %}<a class="department-count" href="{{ url_for('admin_dashboard', department=department) }}"><span>{{ department }}</span><strong>{{ count }}</strong></a>{% endfor %}
+  </div>
+  {% else %}<p class="muted">No complaint records yet.</p>{% endif %}
+</section>
+
+<section class="section-block">
+  <div class="section-title"><h2>Complaint records</h2><span class="muted">{{ filtered_count }} match{% if filtered_count != 1 %}es{% endif %}</span></div>
+  <form class="admin-filter-form" method="get" action="{{ url_for('admin_dashboard') }}">
+    <label class="search-filter" for="q">Search reference, category, department, urgency or description
+      <input id="q" name="q" value="{{ query }}" maxlength="120" autocomplete="off">
     </label>
     <label for="category">Category
-      <select id="category" name="category">
-        <option value="">All categories</option>
-        {% for option in category_options %}<option value="{{ option }}" {% if option == category_filter %}selected{% endif %}>{{ option|replace('_',' ')|title }}</option>{% endfor %}
-      </select>
+      <select id="category" name="category"><option value="">All categories</option>{% for option in category_options %}<option value="{{ option }}" {% if option == category_filter %}selected{% endif %}>{{ option|replace('_',' ')|title }}</option>{% endfor %}</select>
     </label>
     <label for="department">Department
-      <select id="department" name="department">
-        <option value="">All departments</option>
-        {% for option in department_options %}<option value="{{ option }}" {% if option == department_filter %}selected{% endif %}>{{ option }}</option>{% endfor %}
-      </select>
+      <select id="department" name="department"><option value="">All departments</option>{% for option in department_options %}<option value="{{ option }}" {% if option == department_filter %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
     </label>
     <label for="urgency">Urgency
-      <select id="urgency" name="urgency">
-        <option value="">All urgency levels</option>
-        {% for option in urgency_options %}<option value="{{ option }}" {% if option == urgency_filter %}selected{% endif %}>{{ option|title }}</option>{% endfor %}
-      </select>
+      <select id="urgency" name="urgency"><option value="">All urgency levels</option>{% for option in urgency_options %}<option value="{{ option }}" {% if option == urgency_filter %}selected{% endif %}>{{ option|title }}</option>{% endfor %}</select>
     </label>
-    <div class="filter-actions">
-      <button class="button secondary" type="submit">Apply filters</button>
-      <a href="{{ url_for('admin_dashboard') }}">Clear all</a>
-    </div>
+    <label for="status">Status
+      <select id="status" name="status"><option value="">All statuses</option>{% for option in status_options %}<option value="{{ option }}" {% if option == status_filter %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
+    </label>
+    <label for="date_from">Submitted from
+      <input id="date_from" type="date" name="date_from" value="{{ date_from }}">
+    </label>
+    <label for="date_to">Submitted through
+      <input id="date_to" type="date" name="date_to" value="{{ date_to }}">
+    </label>
+    <div class="filter-actions"><button class="button secondary" type="submit">Apply filters</button><a href="{{ url_for('admin_dashboard') }}">Clear</a></div>
   </form>
+
+  <p class="table-summary">Showing {{ showing_start }}–{{ showing_end }} of {{ filtered_count }} records · 25 per page</p>
   <div class="table-wrap card">
     <table>
-      <thead><tr><th>Ref / submitted by</th><th>Category</th><th>Department</th><th>Urgency</th><th>Status</th><th>Update</th></tr></thead>
+      <thead><tr><th>Reference / submitter</th><th>Category</th><th>Department</th><th>Urgency</th><th>Submitted</th><th>Status</th><th>Update</th><th>Delete</th></tr></thead>
       <tbody>
         {% for row in complaints %}
         <tr>
           <td><a href="{{ url_for('complaint_detail', complaint_id=row.complaint_id) }}">{{ row.complaint_id }}</a><small class="table-sub">{{ row.submitted_name }}</small></td>
-          <td>{{ row.category|replace('_',' ')|title }}</td><td>{{ row.department }}</td><td>{{ row.urgency|title }}</td><td>{{ row.complaint_status }}</td>
-          <td><form class="status-form" method="post" action="{{ url_for('admin_update_status', complaint_id=row.complaint_id, q=query, category=category_filter, department=department_filter, urgency=urgency_filter) }}">
+          <td>{{ row.category|replace('_',' ')|title }}</td><td>{{ row.department }}</td><td>{{ row.urgency|title }}</td><td>{{ row.created_at.strftime('%Y-%m-%d') }}</td>
+          <td><span class="status">{{ row.complaint_status }}</span></td>
+          <td><form class="status-form" method="post" action="{{ url_for('admin_update_status', complaint_id=row.complaint_id, q=query, category=category_filter, department=department_filter, urgency=urgency_filter, status=status_filter, date_from=date_from, date_to=date_to, page=page) }}" data-prevent-duplicate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <select name="status" aria-label="Status for {{ row.complaint_id }}">{% for status in ['Pending','Reviewed','Resolved'] %}<option {% if status == row.complaint_status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select><button type="submit">Save</button>
+            <label class="sr-only" for="status-{{ loop.index }}">Status for {{ row.complaint_id }}</label>
+            <select id="status-{{ loop.index }}" name="status">{% for option in status_options %}<option value="{{ option }}" {% if option == row.complaint_status %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
+            <button type="submit">Save</button>
+          </form></td>
+          <td><form class="delete-complaint-form" method="post" action="{{ url_for('admin_delete_complaint', complaint_id=row.complaint_id, q=query, category=category_filter, department=department_filter, urgency=urgency_filter, status=status_filter, date_from=date_from, date_to=date_to, page=page) }}" data-confirm-delete="Delete complaint {{ row.complaint_id }} permanently? This cannot be undone." data-prevent-duplicate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="check compact"><input type="checkbox" name="confirm_delete" value="yes" required><span>Confirm</span></label>
+            <button class="button danger" type="submit">Delete</button>
           </form></td>
         </tr>
-        {% else %}<tr><td colspan="6">No complaint records found.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="8">No complaint records match these filters.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
+
+  {% if page_count > 1 %}
+  <nav class="pagination" aria-label="Complaint pages">
+    {% set page_args = {'q': query, 'category': category_filter, 'department': department_filter, 'urgency': urgency_filter, 'status': status_filter, 'date_from': date_from, 'date_to': date_to} %}
+    {% if page > 1 %}<a class="button secondary" href="{{ url_for('admin_dashboard', page=page - 1, **page_args) }}">← Previous</a>{% else %}<span class="button secondary disabled" aria-disabled="true">← Previous</span>{% endif %}
+    <span>Page {{ page }} of {{ page_count }}</span>
+    {% if page < page_count %}<a class="button secondary" href="{{ url_for('admin_dashboard', page=page + 1, **page_args) }}">Next →</a>{% else %}<span class="button secondary disabled" aria-disabled="true">Next →</span>{% endif %}
+  </nav>
+  {% endif %}
 </section>
 {% endblock %}
+

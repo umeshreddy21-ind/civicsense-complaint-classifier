@@ -71,9 +71,8 @@ def build_email_preview(
         "assumed beyond the information supplied by the user.\n\n"
         "Regards,\n"
         "CivicSense\n"
-        "AI-Based Civic Complaint Classification\n\n"
-        "Automated Complaint Notification – Demo Only\n"
-        "No email has been sent."
+        "AI-Based Civic Complaint Classification"
     )
     return subject, body
+
 
