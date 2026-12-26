@@ -138,6 +138,8 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"PREVIEW ONLY", response.data)
             self.assertIn(b"Sanitation Department", response.data)
+            self.assertIn(b"not official determinations or guaranteed outcomes", response.data)
+            self.assertIn(b"contact local emergency services", response.data)
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
 
@@ -195,6 +197,7 @@ class WorkflowTests(unittest.TestCase):
             detail = client.get(detail_url)
             self.assertEqual(detail.status_code, 200)
             self.assertIn(b"CS-", detail.data)
+            self.assertIn(b"not official determinations or guaranteed outcomes", detail.data)
             with app.app_context():
                 complaint = db.session.scalar(select(Complaint))
                 self.assertEqual(complaint.category, "sanitation")
@@ -221,6 +224,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(b"DEMO ONLY", email.data)
             self.assertIn(b"NOT SENT", email.data)
             self.assertIn(b"Fictional recipient", email.data)
+            self.assertIn(b"not official determinations or guaranteed outcomes", email.data)
 
     def test_user_history_and_complaint_detail_are_owner_scoped(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
