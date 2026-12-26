@@ -4,13 +4,12 @@
 <section class="hero-grid">
   <div class="hero-copy"><span class="eyebrow">AI-POWERED CIVIC SERVICE CLASSIFICATION</span>
     <h1>Smarter classification for better civic services.</h1>
-    <p class="lead">Describe a civic service issue in English. CivicSense uses Natural Language Processing and machine learning to recommend the relevant complaint category, department and urgency.</p>
     <div class="hero-actions"><a class="button primary" href="#classify">Classify an issue</a>{% if accounts_enabled and not current_user.is_authenticated %}<a class="button secondary" href="{{ url_for('register') }}">Create an account</a>{% endif %}</div>
   </div>
   <aside class="hero-aside"><div class="aside-icon">✦</div><p class="aside-label">From description to direction</p><div class="flow-step"><b>01</b><span>Describe the issue</span></div><div class="flow-step"><b>02</b><span>Review model suggestions</span></div><div class="flow-step"><b>03</b><span>Choose what to do next</span></div></aside>
 </section>
 <section class="supported-category-section" aria-labelledby="supported-categories-title">
-  <div class="section-title"><div><span class="eyebrow">CIVICSENSE CAN CLASSIFY</span><h2 id="supported-categories-title">Supported Complaint Categories</h2></div><span class="muted">Examples of issues this model is trained to recognize</span></div>
+  <div class="section-title"><div><span class="eyebrow">CIVICSENSE CAN CLASSIFY</span><h2 id="supported-categories-title">Supported Complaint Categories</h2></div></div>
   <div class="supported-category-grid">
     {% for category in supported_categories %}
     <article class="supported-category-card" data-category-label="{{ category.label }}">
@@ -27,18 +26,16 @@
     {% if not model_ready %}<div class="notice warn">The trained model is not available at the moment.</div>{% endif %}
     <form method="post" action="{{ url_for('submit_complaint') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="complaint_text">Describe the civic issue</label><textarea id="complaint_text" name="complaint_text" rows="6" maxlength="5000" minlength="12" placeholder="For example: Water has not reached our street for three days..." required>{{ result.text if result else '' }}</textarea>
-      <div class="form-meta"><span>English only · 12–5,000 characters</span><span>Preview only</span></div>
+      <div class="form-meta"><span>English only · 12–5,000 characters</span></div>
       <button class="button primary full" type="submit" {% if not model_ready %}disabled{% endif %}>Classify complaint <span aria-hidden="true">→</span></button>
     </form>
   </div>
 </section>
 {% if result %}
   {% if result.accepted %}
-  <section class="result-section" aria-live="polite"><div class="result-heading"><div><span class="eyebrow">MODEL RECOMMENDATION</span><h2>Review the suggested direction</h2></div><span class="pill preview">PREVIEW ONLY</span></div>
-    {% if result.assessment %}<p class="muted">{{ result.assessment }}</p>{% endif %}
+  <section class="result-section" aria-live="polite"><div class="result-heading"><div><span class="eyebrow">MODEL RECOMMENDATION</span><h2>Prediction results</h2></div></div>
     <div class="result-grid">{% for key,label in [('category','Complaint category'),('department','Suggested department'),('urgency','Predicted urgency')] %}{% set item=result[key] %}<article class="card result-card"><span class="result-label">{{ label }}</span><strong>{{ item.value|replace('_',' ')|title }}</strong><div class="confidence-row"><span>{{ item.confidence_level or 'Calibrated model probability' }}</span><b>{{ '%.1f'|format(item.confidence * 100) }}%</b></div><div class="meter" role="progressbar" aria-label="{{ label }} confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (item.confidence * 100)|round|int }}"><span style="width: {{ (item.confidence * 100)|round(1) }}%"></span></div></article>{% endfor %}</div>
-    <p class="notice info">AI suggestions are not official determinations or guaranteed outcomes. For emergencies, contact local emergency services. No complaint was saved or sent.</p>
   </section>
-  {% else %}<section class="notice warn result-rejection" role="status"><b>We could not safely classify this as a supported civic service.</b><p>{{ result.message }}</p><span>No unrelated department was suggested. This preview did not save your description.</span></section>{% endif %}
+  {% else %}<section class="notice warn result-rejection" role="status"><b>We could not safely classify this as a supported civic service.</b><p>{{ result.message }}</p><span>No unrelated department was suggested.</span></section>{% endif %}
 {% endif %}
 {% endblock %}
