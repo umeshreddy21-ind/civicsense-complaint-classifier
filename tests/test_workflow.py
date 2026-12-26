@@ -144,10 +144,19 @@ class WorkflowTests(unittest.TestCase):
                 self.assertNotIn(removed, home.data)
             response = client.post("/submit", data={"complaint_text": "Garbage has not been collected for four days."})
             self.assertEqual(response.status_code, 200)
-            self.assertIn(b"PREVIEW ONLY", response.data)
+            self.assertIn(b"Prediction results", response.data)
             self.assertIn(b"Sanitation Department", response.data)
-            self.assertIn(b"not official determinations or guaranteed outcomes", response.data)
-            self.assertIn(b"contact local emergency services", response.data)
+            for removed in (
+                b"Describe a civic service issue in English.",
+                b"Examples of issues this model is trained to recognize",
+                b"Preview only",
+                b"PREVIEW ONLY",
+                b"Review the suggested direction",
+                b"This recommendation passed the validation-based scope",
+                b"AI suggestions are not official determinations or guaranteed outcomes.",
+                b"No complaint was saved or sent.",
+            ):
+                self.assertNotIn(removed, response.data)
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
 
@@ -205,7 +214,7 @@ class WorkflowTests(unittest.TestCase):
             detail = client.get(detail_url)
             self.assertEqual(detail.status_code, 200)
             self.assertIn(b"CS-", detail.data)
-            self.assertIn(b"not official determinations or guaranteed outcomes", detail.data)
+            self.assertNotIn(b"not official determinations or guaranteed outcomes", detail.data)
             with app.app_context():
                 complaint = db.session.scalar(select(Complaint))
                 self.assertEqual(complaint.category, "sanitation")
