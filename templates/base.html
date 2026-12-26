@@ -25,6 +25,7 @@
     {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<section class="flash-stack" aria-live="polite">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</section>{% endif %}{% endwith %}
     {% block content %}{% endblock %}
   </main>
-  <footer><div class="footer-wrap"><span>CivicSense — Independent Student Project</span><span>Educational demonstration · Not an official government service</span></div></footer>
+  <footer><div class="footer-wrap"><span>CivicSense is not an official government service.</span></div></footer>
 </body>
 </html>
+

@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pandas as pd
 from PIL import Image
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import check_password_hash
 
 from app import create_app
@@ -129,13 +130,16 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("script-src 'self'", home.headers["Content-Security-Policy"])
             self.assertIn(b"Smarter classification for better civic services.", home.data)
             self.assertIn(b"Natural Language Processing and machine learning", home.data)
-            self.assertIn(b"Independent Student Project", home.data)
+            self.assertIn(b"CivicSense is not an official government service.", home.data)
+            self.assertNotIn(b"Independent Student Project", home.data)
             for removed in (b"Built for learning.", b"This site is not connected to a government office", b"Your text is used to generate this preview and is not saved to complaint history.", b"AI suggestions are for demonstration only.", b"Please review them before using them."):
                 self.assertNotIn(removed, home.data)
             response = client.post("/submit", data={"complaint_text": "Garbage has not been collected for four days."})
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"PREVIEW ONLY", response.data)
             self.assertIn(b"Sanitation Department", response.data)
+            self.assertIn(b"not official determinations or guaranteed outcomes", response.data)
+            self.assertIn(b"contact local emergency services", response.data)
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
 
@@ -193,6 +197,7 @@ class WorkflowTests(unittest.TestCase):
             detail = client.get(detail_url)
             self.assertEqual(detail.status_code, 200)
             self.assertIn(b"CS-", detail.data)
+            self.assertIn(b"not official determinations or guaranteed outcomes", detail.data)
             with app.app_context():
                 complaint = db.session.scalar(select(Complaint))
                 self.assertEqual(complaint.category, "sanitation")
@@ -215,8 +220,11 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(b"CS-", history.data)
             email = client.get(detail_url + "/email-preview")
             self.assertEqual(email.status_code, 200)
-            self.assertIn(PREVIEW_NOTICE.encode(), email.data)
+            self.assertNotIn(PREVIEW_NOTICE.encode(), email.data)
             self.assertIn(b"DEMO ONLY", email.data)
+            self.assertIn(b"NOT SENT", email.data)
+            self.assertIn(b"Fictional recipient", email.data)
+            self.assertIn(b"not official determinations or guaranteed outcomes", email.data)
 
     def test_user_history_and_complaint_detail_are_owner_scoped(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
@@ -329,9 +337,17 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(regular.post("/login", data={"email":"regular@example.test", "password":"correct horse battery staple"}).status_code, 302)
             self.assertEqual(regular.get("/admin").status_code, 200)
             self.assertEqual(regular.get("/api/dashboard-stats").json["total"], 1)
+            invalid_update = regular.post(f"/admin/complaint/{complaint_id}/status", data={"status":"Removed"})
+            self.assertEqual(invalid_update.status_code, 400)
             update = regular.post(f"/admin/complaint/{complaint_id}/status", data={"status":"Reviewed"})
             self.assertEqual(update.status_code, 302)
             self.assertIn(b"Reviewed", regular.get("/admin").data)
+            resolved = regular.post(f"/admin/complaint/{complaint_id}/status", data={"status":"Resolved"})
+            self.assertEqual(resolved.status_code, 302)
+            with app.app_context():
+                saved_complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                self.assertEqual(saved_complaint.complaint_status, "Resolved")
+            self.assertIn(b"Resolved", regular.get("/admin").data)
             # A separate user can request deletion; an admin can remove it.
             other = app.test_client()
             register(other, "delete-me@example.test")
@@ -400,6 +416,108 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("urgency=high", update.headers["Location"])
             self.assertIn(complaint_ids["electricity"].encode(), admin.get(update.headers["Location"]).data)
 
+    def test_admin_status_and_date_filters_search_pagination_and_department_counts(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            admin = app.test_client()
+            register(admin, "pagination-admin@example.test")
+            complaint_ids = []
+            for index in range(27):
+                response = admin.post(
+                    "/complaints/new",
+                    data=complaint_form(f"Demo complaint record number {index:02d} about missed sanitation collection."),
+                )
+                self.assertEqual(response.status_code, 302)
+                complaint_ids.append(response.headers["Location"].rsplit("/", 1)[-1])
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "pagination-admin@example.test"))
+                user.is_admin = True
+                selected = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_ids[0]))
+                selected.complaint_status = "Resolved"
+                db.session.commit()
+
+            first_page = admin.get("/admin")
+            self.assertEqual(first_page.status_code, 200)
+            self.assertIn(b"Records by department", first_page.data)
+            self.assertIn(b"Sanitation Department", first_page.data)
+            self.assertIn(b"27 matches", first_page.data)
+            self.assertIn(b"data-confirm-delete", first_page.data)
+            self.assertIn(b'name="confirm_delete" value="yes" required', first_page.data)
+            self.assertEqual(first_page.data.count(b"<tr>"), 26)  # header plus 25 rows
+            second_page = admin.get("/admin?page=2")
+            self.assertIn(b"Page 2 of 2", second_page.data)
+            self.assertEqual(second_page.data.count(b"<tr>"), 3)  # header plus 2 rows
+
+            today = __import__("datetime").date.today().isoformat()
+            filtered = admin.get(f"/admin?status=Resolved&date_from={today}&date_to={today}")
+            self.assertEqual(filtered.status_code, 200)
+            self.assertIn(complaint_ids[0].encode(), filtered.data)
+            self.assertIn(b'value="Resolved" selected', filtered.data)
+            self.assertIn(f'value="{today}"'.encode(), filtered.data)
+            searched = admin.get("/admin?q=record%20number%2000")
+            self.assertIn(complaint_ids[0].encode(), searched.data)
+            self.assertIn(b"1 match", searched.data)
+
+    def test_admin_complaint_delete_is_confirmed_authorized_and_scoped(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            admin = app.test_client()
+            register(admin, "complaint-delete-admin@example.test")
+            first = admin.post("/complaints/new", data=complaint_form("First fictional complaint for deletion isolation."))
+            second = admin.post("/complaints/new", data=complaint_form("Second fictional complaint that must remain saved."))
+            first_id = first.headers["Location"].rsplit("/", 1)[-1]
+            second_id = second.headers["Location"].rsplit("/", 1)[-1]
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "complaint-delete-admin@example.test"))
+                user.is_admin = True
+                db.session.commit()
+
+            ordinary = app.test_client()
+            register(ordinary, "ordinary-delete-user@example.test")
+            forbidden = ordinary.post(f"/admin/complaint/{first_id}/delete", data={"confirm_delete": "yes"})
+            self.assertEqual(forbidden.status_code, 403)
+            missing_confirmation = admin.post(f"/admin/complaint/{first_id}/delete")
+            self.assertEqual(missing_confirmation.status_code, 400)
+            with patch.object(db.session, "commit", side_effect=SQLAlchemyError("private delete test detail")):
+                failed_delete = admin.post(
+                    f"/admin/complaint/{second_id}/delete",
+                    data={"confirm_delete": "yes"},
+                )
+            self.assertEqual(failed_delete.status_code, 302)
+            self.assertIn(b"deletion could not be confirmed", admin.get(failed_delete.headers["Location"]).data)
+            with app.app_context():
+                self.assertIsNotNone(db.session.scalar(select(Complaint).where(Complaint.complaint_id == second_id)))
+            removed = admin.post(
+                f"/admin/complaint/{first_id}/delete?status=Pending&page=1",
+                data={"confirm_delete": "yes"},
+            )
+            self.assertEqual(removed.status_code, 302)
+            self.assertIn("status=Pending", removed.headers["Location"])
+            with app.app_context():
+                self.assertIsNone(db.session.scalar(select(Complaint).where(Complaint.complaint_id == first_id)))
+                self.assertIsNotNone(db.session.scalar(select(Complaint).where(Complaint.complaint_id == second_id)))
+
+    def test_admin_status_commit_failure_rolls_back_and_reports_uncertainty(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            admin = app.test_client()
+            register(admin, "status-error-admin@example.test")
+            response = admin.post("/complaints/new", data=complaint_form())
+            complaint_id = response.headers["Location"].rsplit("/", 1)[-1]
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "status-error-admin@example.test"))
+                user.is_admin = True
+                db.session.commit()
+
+            with patch.object(db.session, "commit", side_effect=SQLAlchemyError("private test detail")):
+                failed = admin.post(f"/admin/complaint/{complaint_id}/status", data={"status": "Reviewed"})
+            self.assertEqual(failed.status_code, 302)
+            page = admin.get(failed.headers["Location"])
+            self.assertIn(b"could not be confirmed", page.data)
+            with app.app_context():
+                saved = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                self.assertEqual(saved.complaint_status, "Pending")
+
     def test_csrf_rejects_missing_and_invalid_tokens_and_accepts_valid_form_token(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
             app = create_test_app(directory, csrf=True)
@@ -422,6 +540,7 @@ class WorkflowTests(unittest.TestCase):
                 ("/complaints/new", complaint_form()),
                 ("/account/delete-request", {}),
                 ("/admin/complaint/CS-TEST/status", {"status":"Resolved"}),
+                ("/admin/complaint/CS-TEST/delete", {"confirm_delete":"yes"}),
                 ("/admin/user/00000000-0000-0000-0000-000000000000/delete", {"confirm_delete":"yes"}),
             ):
                 with self.subTest(path=path):
@@ -464,3 +583,4 @@ class WorkflowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

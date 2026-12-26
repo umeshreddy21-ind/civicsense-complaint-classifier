@@ -1,1 +1,26 @@
-{% extends 'base.html' %}{% block title %}Profile{% endblock %}{% block content %}<section class="narrow card"><span class="eyebrow">YOUR ACCOUNT</span><h1>Profile</h1><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="full_name">Full name</label><input id="full_name" name="full_name" maxlength="120" value="{{ user.full_name }}" required><label>Email</label><input value="{{ user.email }}" disabled><label for="phone_number">Phone <span class="optional">optional</span></label><input id="phone_number" name="phone_number" maxlength="32" value="{{ user.phone_number or '' }}"><button class="button primary" type="submit">Save profile</button></form><hr><h2>Request account deletion</h2><p class="muted">An administrator will review the request and delete the account and complaint records. This action does not send email.</p><form method="post" action="{{ url_for('account_deletion_request') }}" onsubmit="return confirm('Submit an account deletion request?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button danger" type="submit">Request deletion</button></form></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<section class="narrow card">
+  <span class="eyebrow">YOUR ACCOUNT</span>
+  <h1>Profile</h1>
+  <form method="post" data-prevent-duplicate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" maxlength="120" autocomplete="name" value="{{ values.get('full_name', user.full_name) }}" required {% if field_errors.get('full_name') %}aria-invalid="true" aria-describedby="full-name-error"{% endif %}>
+    {% if field_errors.get('full_name') %}<p class="field-error" id="full-name-error" role="alert">{{ field_errors.full_name }}</p>{% endif %}
+    <label for="email">Email</label><input id="email" value="{{ user.email }}" disabled>
+    <label for="phone_number">Phone <span class="optional">optional</span></label>
+    <input id="phone_number" name="phone_number" maxlength="32" autocomplete="tel" value="{{ values.get('phone_number', user.phone_number or '') }}" {% if field_errors.get('phone_number') %}aria-invalid="true" aria-describedby="phone-error"{% endif %}>
+    {% if field_errors.get('phone_number') %}<p class="field-error" id="phone-error" role="alert">{{ field_errors.phone_number }}</p>{% endif %}
+    <button class="button primary" type="submit">Save profile</button>
+  </form>
+  <hr>
+  <h2>Request account deletion</h2>
+  <p class="muted">An administrator will review this request.</p>
+  <form method="post" action="{{ url_for('account_deletion_request') }}" onsubmit="return confirm('Submit an account deletion request?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button danger" type="submit">Request deletion</button>
+  </form>
+</section>
+{% endblock %}
+

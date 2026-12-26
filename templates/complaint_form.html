@@ -1,1 +1,60 @@
-{% extends 'base.html' %}{% block title %}Complaint preview{% endblock %}{% block content %}<section class="page-heading"><span class="eyebrow">SIGNED-IN WORKFLOW</span><h1>Prepare a civic complaint record</h1><p>Your consented record will be private to your account. The email routing shown later is fictional and preview-only.</p></section><form class="card complaint-form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-section"><h2>Describe the issue</h2><label for="complaint_description">Complaint description</label><textarea id="complaint_description" name="complaint_description" minlength="12" maxlength="5000" rows="5" required>{{ values.get('complaint_description','') }}</textarea><div class="field-grid"><div><label for="district">District</label><input id="district" name="district" maxlength="120" required></div><div><label for="city">City or town</label><input id="city" name="city" maxlength="120" required></div><div><label for="area">Area or locality</label><input id="area" name="area" maxlength="160" required></div><div><label for="street_address">Street or address</label><input id="street_address" name="street_address" maxlength="240" required></div><div class="span-two"><label for="landmark">Nearby landmark <span class="optional">optional</span></label><input id="landmark" name="landmark" maxlength="180"></div></div><label for="photo">Photo evidence <span class="optional">optional · JPEG, PNG or WebP · up to 5 MB</span></label><input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"></div><div class="consent-box"><label class="check"><input type="checkbox" name="complaint_consent" value="yes" required><span>I consent to CivicSense storing this complaint, location details and optional photo in my private account. The department address is fictional; no email is sent, and no government office receives this record.</span></label></div><button class="button primary" type="submit">Classify and save private record →</button></form>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Prepare a complaint{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <span class="eyebrow">SIGNED-IN WORKFLOW</span>
+  <h1>Prepare a civic complaint record</h1>
+  <p>Your record is private to your account. Department email routing is a fictional preview only.</p>
+</section>
+<form class="card complaint-form" method="post" enctype="multipart/form-data" data-prevent-duplicate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-section">
+    <h2>Describe the issue</h2>
+    <label for="complaint_description">Complaint description</label>
+    <textarea id="complaint_description" name="complaint_description" minlength="12" maxlength="5000" rows="5" required {% if field_errors.get('complaint_description') %}aria-invalid="true" aria-describedby="complaint-description-error"{% endif %}>{{ values.get('complaint_description', '') }}</textarea>
+    {% if field_errors.get('complaint_description') %}<p class="field-error" id="complaint-description-error" role="alert">{{ field_errors.complaint_description }}</p>{% endif %}
+
+    <div class="field-grid">
+      <div>
+        <label for="district">District</label>
+        <input id="district" name="district" maxlength="120" value="{{ values.get('district', '') }}" required {% if field_errors.get('district') %}aria-invalid="true" aria-describedby="district-error"{% endif %}>
+        {% if field_errors.get('district') %}<p class="field-error" id="district-error" role="alert">{{ field_errors.district }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="city">City or town</label>
+        <input id="city" name="city" maxlength="120" value="{{ values.get('city', '') }}" required {% if field_errors.get('city') %}aria-invalid="true" aria-describedby="city-error"{% endif %}>
+        {% if field_errors.get('city') %}<p class="field-error" id="city-error" role="alert">{{ field_errors.city }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="area">Area or locality</label>
+        <input id="area" name="area" maxlength="160" value="{{ values.get('area', '') }}" required {% if field_errors.get('area') %}aria-invalid="true" aria-describedby="area-error"{% endif %}>
+        {% if field_errors.get('area') %}<p class="field-error" id="area-error" role="alert">{{ field_errors.area }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="street_address">Street or address</label>
+        <input id="street_address" name="street_address" maxlength="240" value="{{ values.get('street_address', '') }}" required {% if field_errors.get('street_address') %}aria-invalid="true" aria-describedby="street-address-error"{% endif %}>
+        {% if field_errors.get('street_address') %}<p class="field-error" id="street-address-error" role="alert">{{ field_errors.street_address }}</p>{% endif %}
+      </div>
+      <div class="span-two">
+        <label for="landmark">Nearby landmark <span class="optional">optional</span></label>
+        <input id="landmark" name="landmark" maxlength="180" value="{{ values.get('landmark', '') }}" {% if field_errors.get('landmark') %}aria-invalid="true" aria-describedby="landmark-error"{% endif %}>
+        {% if field_errors.get('landmark') %}<p class="field-error" id="landmark-error" role="alert">{{ field_errors.landmark }}</p>{% endif %}
+      </div>
+    </div>
+
+    <label for="photo">Photo evidence <span class="optional">optional · JPEG, PNG or WebP · up to 5 MB</span></label>
+    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" {% if field_errors.get('photo') %}aria-invalid="true" aria-describedby="photo-error"{% endif %}>
+    {% if field_errors.get('photo') %}<p class="field-error" id="photo-error" role="alert">{{ field_errors.photo }}</p>{% endif %}
+  </div>
+
+  <div class="consent-box">
+    <label class="check" for="complaint_consent">
+      <input id="complaint_consent" type="checkbox" name="complaint_consent" value="yes" required {% if consent_given %}checked{% endif %} {% if field_errors.get('complaint_consent') %}aria-invalid="true" aria-describedby="complaint-consent-error"{% endif %}>
+      <span>I consent to storing this complaint, its location details and any optional photo in my private account. This is a demonstration; no government department receives this complaint.</span>
+    </label>
+    {% if field_errors.get('complaint_consent') %}<p class="field-error" id="complaint-consent-error" role="alert">{{ field_errors.complaint_consent }}</p>{% endif %}
+  </div>
+  <button class="button primary" type="submit">Classify and save private record →</button>
+</form>
+{% endblock %}
+
