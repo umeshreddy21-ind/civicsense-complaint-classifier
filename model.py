@@ -1,6 +1,7 @@
 """Load calibrated CivicSense classifiers and apply the validation-fitted scope gate."""
 
 from pathlib import Path
+import re
 
 import joblib
 import numpy as np
@@ -42,6 +43,8 @@ class ComplaintClassifier:
             self.metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         else:
             self.metadata = {}
+        self.scope_gate_config = self._load_scope_gate_config()
+        self.unsupported_intent_patterns = self._load_unsupported_intent_patterns()
         self.scope_guard = self._load("scope_guard.joblib")
         self.similarity_vectorizer = self._load("similarity_vectorizer.joblib")
         self.similarity_training_matrix = self._load("similarity_training_matrix.joblib")
@@ -49,6 +52,43 @@ class ComplaintClassifier:
     def _load(self, name):
         path = self.model_dir / name
         return joblib.load(path) if path.exists() else None
+
+    def _load_scope_gate_config(self):
+        """Load a small, reviewable threshold override when one is shipped."""
+        import json
+
+        path = ROOT / "scope_gate" / "selected_thresholds.json"
+        if not path.exists():
+            return None
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            similarity_minimum = float(value["similarity_minimum"])
+            supported_probability_minimum = float(value["supported_probability_minimum"])
+        except (OSError, ValueError, TypeError, KeyError):
+            return None
+        if not (0 <= similarity_minimum <= 1 and 0 <= supported_probability_minimum <= 1):
+            return None
+        return {
+            "similarity_minimum": similarity_minimum,
+            "supported_probability_minimum": supported_probability_minimum,
+        }
+
+    def _load_unsupported_intent_patterns(self):
+        """Load narrow, reviewed exclusions for explicit unsupported services."""
+        import json
+
+        path = ROOT / "scope_gate" / "unsupported_intents.json"
+        if not path.exists():
+            return ()
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))["patterns"]
+            return tuple((str(row["name"]), re.compile(str(row["regex"]), re.IGNORECASE)) for row in rows)
+        except (OSError, ValueError, TypeError, KeyError, re.error):
+            return ()
+
+    def explicit_unsupported_intent(self, text: str) -> str | None:
+        normalized = " ".join((text or "").split())
+        return next((name for name, pattern in self.unsupported_intent_patterns if pattern.search(normalized)), None)
 
     @property
     def ready(self) -> bool:
@@ -87,6 +127,50 @@ class ComplaintClassifier:
         supported_probability = float(self.scope_guard.predict_proba([text])[0][scope_classes.index("supported")])
         return np.asarray([category_confidence, department_confidence, category_margin, similarity, supported_probability], dtype=float)
 
+    def scope_diagnostics(self, text: str) -> dict:
+        """Return prediction labels and scope scores for synthetic evaluation."""
+        category = str(self.decision_models["category"].predict([text])[0])
+        department = str(self.decision_models["department"].predict([text])[0])
+        category_model = self.models["category"]
+        category_probabilities = category_model.predict_proba([text])[0]
+        category_classes = np.asarray(category_model.classes_)
+        mapping = self.metadata.get("category_department_mapping", {})
+        compatible_categories = [name for name, owner in mapping.items() if owner == department]
+        if compatible_categories and category not in compatible_categories:
+            compatible_indices = [
+                int(np.flatnonzero(category_classes == name)[0])
+                for name in compatible_categories
+                if np.any(category_classes == name)
+            ]
+            if compatible_indices:
+                category = str(category_classes[compatible_indices[int(category_probabilities[compatible_indices].argmax())]])
+        scores = self._scope_features(text, category, department)
+        return {
+            "category": category,
+            "department": department,
+            "features": [float(value) for value in scores],
+            "similarity": float(scores[3]),
+            "supported_probability": float(scores[4]),
+            "explicitly_unsupported": self.explicit_unsupported_intent(text) is not None,
+        }
+
+    def accepts_scope(self, scores, text: str | None = None) -> bool:
+        """Apply either the frozen legacy rule or the validation-selected rule."""
+        if text is not None and self.explicit_unsupported_intent(text):
+            return False
+        values = np.asarray(scores, dtype=float)
+        if self.scope_gate_config is not None:
+            similarity_minimum = self.scope_gate_config["similarity_minimum"]
+            supported_probability_minimum = self.scope_gate_config["supported_probability_minimum"]
+            # Reject only when both the nearest-example evidence and the
+            # independent scope-guard score are below their selected floors.
+            return not (
+                values[3] < similarity_minimum
+                and values[4] < supported_probability_minimum
+            )
+        thresholds = np.asarray(self.metadata["out_of_scope"]["minimum_values"], dtype=float)
+        return bool(np.all(values >= thresholds))
+
     def predict(self, text: str) -> dict:
         if not self.ready:
             missing = []
@@ -99,6 +183,13 @@ class ComplaintClassifier:
             if not self.metadata:
                 missing.append("model metadata")
             raise RuntimeError("Missing model artifact(s): " + ", ".join(missing))
+
+        if self.explicit_unsupported_intent(text):
+            return {
+                "accepted": False,
+                "status": "rejected",
+                "message": self.metadata.get("reject_message", REJECT_MESSAGE),
+            }
 
         predicted = {
             target: str(self.decision_models[target].predict([text])[0])
@@ -127,8 +218,7 @@ class ComplaintClassifier:
                 predicted["category"] = str(category_classes[compatible_indices[int(category_probs[compatible_indices].argmax())]])
 
         scores = self._scope_features(text, predicted["category"], predicted["department"])
-        thresholds = np.asarray(self.metadata["out_of_scope"]["minimum_values"], dtype=float)
-        if not bool(np.all(scores >= thresholds)):
+        if not self.accepts_scope(scores):
             return {
                 "accepted": False,
                 "status": "rejected",

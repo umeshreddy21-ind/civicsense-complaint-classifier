@@ -98,4 +98,49 @@ class Complaint(db.Model):
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
     owner = db.relationship("User", back_populates="complaints")
+    status_history = db.relationship(
+        "ComplaintStatusHistory",
+        back_populates="complaint",
+        cascade="all, delete-orphan",
+        order_by="ComplaintStatusHistory.changed_at",
+        passive_deletes=True,
+    )
+
+
+class ComplaintStatusHistory(db.Model):
+    """Append-only record of complaint submission and administrator changes."""
+
+    __tablename__ = "complaint_status_history"
+    __table_args__ = (
+        CheckConstraint(
+            "new_status IN ('Pending', 'Reviewed', 'Resolved')",
+            name="ck_complaint_status_history_new_status",
+        ),
+        CheckConstraint(
+            "event_type IN ('submitted', 'admin_update', 'baseline')",
+            name="ck_complaint_status_history_event_type",
+        ),
+        Index("ix_complaint_status_history_complaint_changed", "complaint_id", "changed_at"),
+    )
+
+    history_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    complaint_id = db.Column(
+        db.String(24),
+        db.ForeignKey("complaints.complaint_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    previous_status = db.Column(db.String(32), nullable=True)
+    new_status = db.Column(db.String(32), nullable=False)
+    admin_user_id = db.Column(
+        db.String(36),
+        db.ForeignKey("users.user_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    actor_name = db.Column(db.String(120), nullable=False)
+    event_type = db.Column(db.String(32), nullable=False)
+    changed_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    complaint = db.relationship("Complaint", back_populates="status_history")
 

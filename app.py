@@ -24,11 +24,11 @@ from flask import (
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 from flask_wtf.csrf import CSRFProtect
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import func, select, text
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import ALLOWED_STATUSES, STATUS_OPTIONS, Complaint, User, db
+from database import ALLOWED_STATUSES, STATUS_OPTIONS, Complaint, ComplaintStatusHistory, User, db, utcnow
 from email_preview import PREVIEW_NOTICE, PREVIEW_STATUS, build_email_preview
 from monitoring import capture_exception, initialize_error_monitoring
 from model import ComplaintClassifier
@@ -44,6 +44,18 @@ ALLOWED_PHOTO_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".
 EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$")
 PHONE_RE = re.compile(r"^[0-9+() .-]{7,32}$")
 FIELD_LIMITS = {"full_name": 120, "district": 120, "city": 120, "area": 160, "street_address": 240, "landmark": 180}
+CATEGORY_EXAMPLES = {
+    "water_supply": ("Water Supply", "No water supply in our locality"),
+    "sanitation": ("Sanitation", "Garbage has not been collected"),
+    "roads": ("Roads", "Large potholes on the road"),
+    "electricity": ("Electricity", "Frequent power cuts"),
+    "street_lighting": ("Street Lighting", "Streetlights are not working"),
+    "transport": ("Public Transport", "Government buses skip our stop"),
+    "drainage": ("Drainage", "Blocked drainage in our street"),
+    "certificates": ("Certificates", "Difficulty obtaining a government certificate"),
+    "public_health": ("Public Health", "Problems with local public health services"),
+    "welfare": ("Welfare", "Issues accessing public welfare benefits"),
+}
 
 
 def _hosted() -> bool:
@@ -128,7 +140,7 @@ def _model_category_labels(model_service, predicted_category: str) -> list[str]:
         return list(labels)
     # Test/demonstration classifiers may expose only their prediction. Real
     # models expose the trained label set through ComplaintClassifier.
-    return [predicted_category]
+    return [predicted_category] if predicted_category else []
 
 
 def _confidence(prediction: dict, target: str) -> float:
@@ -204,6 +216,7 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
     app.extensions["accounts_enabled"] = bool(secret_ok and persistent_db_ok)
     app.extensions["persistent_storage_ready"] = bool(app.extensions["accounts_enabled"])
     app.extensions["hosted_mode"] = hosted
+    app.extensions["complaint_status_history_ready"] = False
 
     initialize_error_monitoring(
         os.environ.get("BETTERSTACK_DSN"),
@@ -226,7 +239,16 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
 
     with app.app_context():
         if app.extensions["accounts_enabled"]:
-            db.create_all()
+            # create_all may create the established core account tables, but it
+            # never installs the new history table. That table is migration-only.
+            db.metadata.create_all(bind=db.engine, tables=[User.__table__, Complaint.__table__])
+            if not (hosted and app.config.get("TESTING")):
+                try:
+                    app.extensions["complaint_status_history_ready"] = inspect(db.engine).has_table(
+                        ComplaintStatusHistory.__tablename__
+                    )
+                except SQLAlchemyError as exc:
+                    _rollback_database_error("Status history availability check", exc)
 
     @login_manager.user_loader
     def load_user(user_id: str):
@@ -236,12 +258,43 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
 
     @app.context_processor
     def inject_site_state():
+        labels = _model_category_labels(model_service, "")
+        category_order = (
+            "water_supply", "sanitation", "roads", "electricity", "street_lighting",
+            "transport", "drainage", "certificates", "public_health", "welfare",
+        )
+        ordered_labels = [label for label in category_order if label in labels]
+        ordered_labels.extend(label for label in labels if label not in ordered_labels)
+        categories = [
+            {
+                "label": label,
+                "name": CATEGORY_EXAMPLES.get(label, (label.replace("_", " ").title(), "Describe the public-service issue"))[0],
+                "example": CATEGORY_EXAMPLES.get(label, ("", "Describe the public-service issue"))[1],
+            }
+            for label in ordered_labels
+        ]
         return {
             "accounts_enabled": app.extensions["accounts_enabled"],
             "preview_notice": PREVIEW_NOTICE,
             "preview_status": PREVIEW_STATUS,
             "department_emails": DEPARTMENT_EMAILS,
+            "supported_categories": categories,
         }
+
+    def status_history_available() -> bool:
+        if not app.extensions["accounts_enabled"]:
+            return False
+        if app.extensions.get("complaint_status_history_ready"):
+            return True
+        if app.extensions["hosted_mode"] and app.config.get("TESTING"):
+            return False
+        try:
+            ready = inspect(db.engine).has_table(ComplaintStatusHistory.__tablename__)
+        except SQLAlchemyError as exc:
+            _rollback_database_error("Status history availability check", exc)
+            return False
+        app.extensions["complaint_status_history_ready"] = ready
+        return ready
 
     @app.after_request
     def add_security_headers(response):
@@ -530,6 +583,15 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
                                 email_subject=email_subject, email_preview=preview, photo_data=photo,
                                 photo_mime_type=photo_mime, consent_complaint_at=created, created_at=created,
                             )
+                            if status_history_available():
+                                complaint.status_history.append(ComplaintStatusHistory(
+                                    previous_status=None,
+                                    new_status="Pending",
+                                    admin_user_id=None,
+                                    actor_name="Complaint submitted",
+                                    event_type="submitted",
+                                    changed_at=created,
+                                ))
                             db.session.add(complaint)
                             try:
                                 db.session.commit()
@@ -569,7 +631,25 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
     @account_feature_required
     @login_required
     def complaint_detail(complaint_id: str):
-        return render_template("complaint_detail.html", complaint=owner_complaint(complaint_id))
+        complaint = owner_complaint(complaint_id)
+        history_available = status_history_available()
+        status_history = []
+        if history_available:
+            try:
+                status_history = db.session.scalars(
+                    select(ComplaintStatusHistory)
+                    .where(ComplaintStatusHistory.complaint_id == complaint.complaint_id)
+                    .order_by(ComplaintStatusHistory.changed_at, ComplaintStatusHistory.history_id)
+                ).all()
+            except SQLAlchemyError as exc:
+                _rollback_database_error("Complaint status history read", exc)
+                history_available = False
+        return render_template(
+            "complaint_detail.html",
+            complaint=complaint,
+            status_history=status_history,
+            status_history_available=history_available,
+        )
 
     @app.get("/complaint/<complaint_id>/email-preview")
     @account_feature_required
@@ -718,6 +798,23 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
         if complaint is None:
             abort(404)
+        if not status_history_available():
+            flash("Status updates are paused until the complaint status history migration is installed. No change was made.", "error")
+            return redirect(_admin_dashboard_return_url())
+        previous_status = complaint.complaint_status
+        if previous_status == status:
+            flash(f"{complaint_id} is already marked {status}; no new history entry was added.", "info")
+            return redirect(_admin_dashboard_return_url())
+        history_entry = ComplaintStatusHistory(
+            complaint_id=complaint.complaint_id,
+            previous_status=previous_status,
+            new_status=status,
+            admin_user_id=current_user.user_id,
+            actor_name=current_user.full_name,
+            event_type="admin_update",
+            changed_at=utcnow(),
+        )
+        db.session.add(history_entry)
         complaint.complaint_status = status
         try:
             db.session.commit()
@@ -725,7 +822,7 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
             _rollback_database_error("Complaint status update", exc)
             flash("The status change could not be confirmed. Refresh the dashboard and check the current status before retrying.", "error")
             return redirect(_admin_dashboard_return_url())
-        flash(f"Status updated for {complaint_id}.", "success")
+        flash(f"Status updated for {complaint_id}; the change was recorded in its history.", "success")
         return redirect(_admin_dashboard_return_url())
 
     @app.post("/admin/complaint/<complaint_id>/delete")
@@ -773,6 +870,24 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         stats = {status: db.session.scalar(select(func.count(Complaint.id)).where(Complaint.complaint_status == status)) or 0 for status in STATUS_OPTIONS}
         return jsonify({"total": sum(stats.values()), "status": stats})
 
+    @app.cli.command("upgrade-complaint-status-history")
+    def upgrade_complaint_status_history_command():
+        """Install and backfill the explicit complaint status history table."""
+        import click
+        from migrations.complaint_status_history import upgrade
+
+        if not app.extensions["accounts_enabled"]:
+            raise click.ClickException("Configure the persistent database and application secret before migrating.")
+        try:
+            with db.engine.begin() as connection:
+                upgrade(connection)
+        except (SQLAlchemyError, RuntimeError) as exc:
+            current_app.logger.error("Complaint status history migration failed (%s)", type(exc).__name__)
+            capture_exception(exc)
+            raise click.ClickException("The status history migration failed; review safe server logs before retrying.") from None
+        app.extensions["complaint_status_history_ready"] = True
+        click.echo("Complaint status history is installed. Existing records have a baseline entry.")
+
     @app.cli.command("create-admin")
     def create_admin_command():
         """Create the first admin interactively; never accepts a password argument."""
@@ -813,4 +928,3 @@ atexit.register(_dispose_default_database)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=False)
-

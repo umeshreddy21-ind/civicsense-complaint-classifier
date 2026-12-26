@@ -1,0 +1,30 @@
+{"id":"train-neg-001","label":"unsupported","synthetic":true,"text":"My private bank app keeps rejecting the six digit code when I try to sign in."}
+{"id":"train-neg-002","label":"unsupported","synthetic":true,"text":"A clothing store delivered the wrong size and I need a refund."}
+{"id":"train-neg-003","label":"unsupported","synthetic":true,"text":"Please cancel my music streaming subscription before it renews."}
+{"id":"train-neg-004","label":"unsupported","synthetic":true,"text":"The password reset link for my personal email account has expired."}
+{"id":"train-neg-005","label":"unsupported","synthetic":true,"text":"My airline changed my seat assignment and I want a different seat."}
+{"id":"train-neg-006","label":"unsupported","synthetic":true,"text":"A laptop I bought from a retailer arrived with a cracked screen."}
+{"id":"train-neg-007","label":"unsupported","synthetic":true,"text":"I need to change the delivery address for my online grocery order."}
+{"id":"train-neg-008","label":"unsupported","synthetic":true,"text":"The private gym charged me after I froze my membership."}
+{"id":"train-neg-009","label":"unsupported","synthetic":true,"text":"I cannot pair my headphones with my personal phone."}
+{"id":"train-neg-010","label":"unsupported","synthetic":true,"text":"The hotel booking site will not accept my discount code."}
+{"id":"train-neg-011","label":"unsupported","synthetic":true,"text":"My personal tax preparation software crashed while saving a draft."}
+{"id":"train-neg-012","label":"unsupported","synthetic":true,"text":"I want to exchange a pair of shoes bought from a private shop."}
+{"id":"train-neg-013","label":"unsupported","synthetic":true,"text":"A parcel from a commercial courier has been delayed for two days."}
+{"id":"train-neg-014","label":"unsupported","synthetic":true,"text":"The coffee machine in my apartment will not start."}
+{"id":"train-neg-015","label":"unsupported","synthetic":true,"text":"My private health insurance claim is still waiting for approval."}
+{"id":"train-neg-016","label":"unsupported","synthetic":true,"text":"A restaurant forgot part of my takeaway order."}
+{"id":"train-neg-017","label":"unsupported","synthetic":true,"text":"The paid video service shows a blank screen on my television."}
+{"id":"train-neg-018","label":"unsupported","synthetic":true,"text":"I need help changing the PIN on my personal debit card."}
+{"id":"train-neg-019","label":"unsupported","synthetic":true,"text":"The private broadband company billed me twice this month."}
+{"id":"train-neg-020","label":"unsupported","synthetic":true,"text":"My personal car will not start after I left the lights on."}
+{"id":"train-neg-021","label":"unsupported","synthetic":true,"text":"I want to book a haircut at a salon for Saturday."}
+{"id":"train-neg-022","label":"unsupported","synthetic":true,"text":"The mobile game charged my account for a purchase I did not make."}
+{"id":"train-neg-023","label":"unsupported","synthetic":true,"text":"A private tutor cancelled our lesson and has not sent a new time."}
+{"id":"train-neg-024","label":"unsupported","synthetic":true,"text":"I cannot download my photos from a commercial cloud storage account."}
+{"id":"train-neg-025","label":"unsupported","synthetic":true,"text":"The parcel tracking page for my online order has not updated."}
+{"id":"train-neg-026","label":"unsupported","synthetic":true,"text":"My home printer is showing a paper jam even though it is empty."}
+{"id":"train-neg-027","label":"unsupported","synthetic":true,"text":"The private clinic sent me an incorrect invoice for my appointment."}
+{"id":"train-neg-028","label":"unsupported","synthetic":true,"text":"I want to return a blender bought from a department store."}
+{"id":"train-neg-029","label":"unsupported","synthetic":true,"text":"My personal email mailbox is full and will not receive new messages."}
+{"id":"train-neg-030","label":"unsupported","synthetic":true,"text":"The ride booking app charged me for a trip that I cancelled."}

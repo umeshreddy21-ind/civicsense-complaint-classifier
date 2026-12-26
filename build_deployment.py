@@ -21,7 +21,7 @@ OVERLAY_FILES = (
     "app.py", "database.py", "email_preview.py", "model.py", "monitoring.py",
     "routing.py", "requirements.txt", "README.md",
 )
-OVERLAY_DIRS = ("templates", "static")
+OVERLAY_DIRS = ("templates", "static", "migrations", "scope_gate")
 
 
 def _safe_destination(root: Path, archive_name: str) -> Path:
@@ -68,6 +68,9 @@ def assemble(archive_path: Path = DEFAULT_ARCHIVE, output_root: Path = OUTPUT_RO
         source_dir = ROOT / dirname
         if source_dir.is_dir():
             shutil.copytree(source_dir, app_dir / dirname, dirs_exist_ok=True)
+    scope_guard_overlay = ROOT / "scope_gate" / "scope_guard.joblib"
+    if scope_guard_overlay.is_file():
+        shutil.copy2(scope_guard_overlay, app_dir / "models" / "scope_guard.joblib")
     for required in ("app.py", "model.py", "models/model_metadata.json", "templates/index.html", "static/css/style.css"):
         if not (app_dir / required).is_file():
             raise FileNotFoundError(f"Reassembled app is missing {required}")

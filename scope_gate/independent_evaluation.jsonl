@@ -1,0 +1,70 @@
+{"id":"final-water-01","label":"water_supply","synthetic":true,"text":"The civic water line to our block has produced only muddy drops since the repair work."}
+{"id":"final-water-02","label":"water_supply","synthetic":true,"text":"Residents at the far end of the settlement have not received their scheduled tap water."}
+{"id":"final-water-03","label":"water_supply","synthetic":true,"text":"Our public hand pump is dry and the ward office has not inspected it."}
+{"id":"final-water-04","label":"water_supply","synthetic":true,"text":"The community standpipe leaks all day and nearby homes are left without supply."}
+{"id":"final-sanitation-01","label":"sanitation","synthetic":true,"text":"The collection vehicle has not visited our residential street for several rounds."}
+{"id":"final-sanitation-02","label":"sanitation","synthetic":true,"text":"Public rubbish containers by the market are full and attracting stray animals."}
+{"id":"final-sanitation-03","label":"sanitation","synthetic":true,"text":"The ward cleaning team left bags of collected garbage on the sidewalk."}
+{"id":"final-sanitation-04","label":"sanitation","synthetic":true,"text":"Waste pickup has stopped at our colony even though the schedule is unchanged."}
+{"id":"final-roads-01","label":"roads","synthetic":true,"text":"A section of the city road has collapsed beside the canal and needs repair."}
+{"id":"final-roads-02","label":"roads","synthetic":true,"text":"The paved lane by the public school is cracked and difficult for walkers."}
+{"id":"final-roads-03","label":"roads","synthetic":true,"text":"Several deep holes in the municipal roadway are damaging two-wheelers."}
+{"id":"final-roads-04","label":"roads","synthetic":true,"text":"The public footpath has loose stones that make it hard to use a wheelchair."}
+{"id":"final-electricity-01","label":"electricity","synthetic":true,"text":"A neighborhood feeder fault has left our houses without power since noon."}
+{"id":"final-electricity-02","label":"electricity","synthetic":true,"text":"The government supply keeps cutting out whenever it rains in our ward."}
+{"id":"final-electricity-03","label":"electricity","synthetic":true,"text":"Our locality has had repeated outages and the public utility has not responded."}
+{"id":"final-electricity-04","label":"electricity","synthetic":true,"text":"The power line serving several homes appears damaged after last night's wind."}
+{"id":"final-lighting-01","label":"street_lighting","synthetic":true,"text":"The public lamps along the school approach are dark after dusk."}
+{"id":"final-lighting-02","label":"street_lighting","synthetic":true,"text":"A row of municipal street lights has been out since the weekend."}
+{"id":"final-lighting-03","label":"street_lighting","synthetic":true,"text":"The road by our park has no working street lighting at night."}
+{"id":"final-lighting-04","label":"street_lighting","synthetic":true,"text":"The light pole at the public crossing is broken and the crossing is hard to see."}
+{"id":"final-transport-01","label":"transport","synthetic":true,"text":"The public bus service has stopped serving the final stop on our route."}
+{"id":"final-transport-02","label":"transport","synthetic":true,"text":"City buses arrive in groups after long gaps during the morning commute."}
+{"id":"final-transport-03","label":"transport","synthetic":true,"text":"Passengers are left behind because buses do not stop at the marked shelter."}
+{"id":"final-transport-04","label":"transport","synthetic":true,"text":"The government transit schedule for our district is not being followed."}
+{"id":"final-drainage-01","label":"drainage","synthetic":true,"text":"Water has backed up from the covered drain outside our row of houses."}
+{"id":"final-drainage-02","label":"drainage","synthetic":true,"text":"The rain channel beside the public road is clogged with silt."}
+{"id":"final-drainage-03","label":"drainage","synthetic":true,"text":"Wastewater from the open municipal drain is spilling onto the footpath."}
+{"id":"final-drainage-04","label":"drainage","synthetic":true,"text":"A blocked stormwater outlet is flooding the entrance to our neighborhood."}
+{"id":"final-certificates-01","label":"certificates","synthetic":true,"text":"The registrar has not sent the official marriage certificate after my request."}
+{"id":"final-certificates-02","label":"certificates","synthetic":true,"text":"My government income document is still waiting for approval at the district office."}
+{"id":"final-certificates-03","label":"certificates","synthetic":true,"text":"I need the local authority to issue a corrected official residence record."}
+{"id":"final-certificates-04","label":"certificates","synthetic":true,"text":"The online public service says my birth certificate request has no update."}
+{"id":"final-health-01","label":"public_health","synthetic":true,"text":"The government dispensary in our ward has no doctor on the posted duty day."}
+{"id":"final-health-02","label":"public_health","synthetic":true,"text":"Our public clinic has run out of basic fever medicine for patients."}
+{"id":"final-health-03","label":"public_health","synthetic":true,"text":"The ward sanitation health inspection was cancelled without a replacement date."}
+{"id":"final-health-04","label":"public_health","synthetic":true,"text":"The community health camp announced by the department never opened."}
+{"id":"final-welfare-01","label":"welfare","synthetic":true,"text":"My government old-age allowance has not been credited for the last cycle."}
+{"id":"final-welfare-02","label":"welfare","synthetic":true,"text":"The district public benefits desk has not reviewed my assistance form."}
+{"id":"final-welfare-03","label":"welfare","synthetic":true,"text":"I have not received an update about my government ration support."}
+{"id":"final-welfare-04","label":"welfare","synthetic":true,"text":"The public welfare office has not confirmed my disability benefit renewal."}
+{"id":"final-out-01","label":"unsupported","synthetic":true,"text":"My passport renewal portal will not accept the photograph for my travel document."}
+{"id":"final-out-02","label":"unsupported","synthetic":true,"text":"I need to check the status of my passport application on the national travel site."}
+{"id":"final-out-03","label":"unsupported","synthetic":true,"text":"The bank's mobile token stopped working when I tried to approve a payment."}
+{"id":"final-out-04","label":"unsupported","synthetic":true,"text":"My mortgage lender applied the wrong interest rate to my private loan."}
+{"id":"final-out-05","label":"unsupported","synthetic":true,"text":"The fashion website sent the wrong coat and the merchant will not exchange it."}
+{"id":"final-out-06","label":"unsupported","synthetic":true,"text":"A commercial parcel service says my paid shipment was returned to sender."}
+{"id":"final-out-07","label":"unsupported","synthetic":true,"text":"I cannot add a checked bag to my airline booking using the travel app."}
+{"id":"final-out-08","label":"unsupported","synthetic":true,"text":"My resort reservation is missing from the private hotel account."}
+{"id":"final-out-09","label":"unsupported","synthetic":true,"text":"The movie subscription charged my card after I turned off auto-renewal."}
+{"id":"final-out-10","label":"unsupported","synthetic":true,"text":"My personal tablet will not connect to the home wireless network."}
+{"id":"final-out-11","label":"unsupported","synthetic":true,"text":"A private laboratory has not emailed the test report I paid for."}
+{"id":"final-out-12","label":"unsupported","synthetic":true,"text":"My health plan has not reimbursed a prescription receipt."}
+{"id":"final-out-13","label":"unsupported","synthetic":true,"text":"The password for my private photo sharing account stopped working."}
+{"id":"final-out-14","label":"unsupported","synthetic":true,"text":"My home broadband company has not replaced its faulty modem."}
+{"id":"final-out-15","label":"unsupported","synthetic":true,"text":"The bakery delivered the wrong cake for a birthday order."}
+{"id":"final-out-16","label":"unsupported","synthetic":true,"text":"I need to cancel a private physiotherapy appointment."}
+{"id":"final-out-17","label":"unsupported","synthetic":true,"text":"A furniture shop will not collect the damaged table I returned."}
+{"id":"final-out-18","label":"unsupported","synthetic":true,"text":"The car rental company charged a cleaning fee after I returned the vehicle."}
+{"id":"final-out-19","label":"unsupported","synthetic":true,"text":"I lost access to the files in my paid online backup account."}
+{"id":"final-out-20","label":"unsupported","synthetic":true,"text":"My personal credit card payment was taken twice by an online merchant."}
+{"id":"final-amb-01","label":"ambiguous","synthetic":true,"text":"The water pressure at the site is much lower than before."}
+{"id":"final-amb-02","label":"ambiguous","synthetic":true,"text":"The collection was missed again and nobody answered my message."}
+{"id":"final-amb-03","label":"ambiguous","synthetic":true,"text":"The road is dark and vehicles keep moving around the blockage."}
+{"id":"final-amb-04","label":"ambiguous","synthetic":true,"text":"The service office has not handled my request yet."}
+{"id":"final-amb-05","label":"ambiguous","synthetic":true,"text":"My payment is delayed even though the account looks correct."}
+{"id":"final-amb-06","label":"ambiguous","synthetic":true,"text":"A vehicle does not arrive when the schedule says it should."}
+{"id":"final-amb-07","label":"ambiguous","synthetic":true,"text":"A public light near the office went out after the storm."}
+{"id":"final-amb-08","label":"ambiguous","synthetic":true,"text":"There is a blocked channel somewhere behind our houses."}
+{"id":"final-amb-09","label":"ambiguous","synthetic":true,"text":"The application has been waiting for approval for a long time."}
+{"id":"final-amb-10","label":"ambiguous","synthetic":true,"text":"A clinic has not provided a response about the service."}

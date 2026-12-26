@@ -10,15 +10,17 @@ from unittest.mock import patch
 
 import pandas as pd
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import check_password_hash
 
 from app import create_app
-from database import Complaint, User, db
+from database import Complaint, ComplaintStatusHistory, User, db
 from email_preview import PREVIEW_NOTICE, PREVIEW_STATUS
 from prepare_dataset import prepare_rows
 from routing import DEPARTMENT_EMAILS, route_for_category
+from migrations.complaint_status_history import downgrade as downgrade_status_history
+from migrations.complaint_status_history import upgrade as upgrade_status_history
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,6 +70,10 @@ def create_test_app(directory, *, classifier=None, csrf=False):
         },
         classifier=classifier or StubClassifier(),
     )
+    with app.app_context():
+        with db.engine.begin() as connection:
+            upgrade_status_history(connection)
+        app.extensions["complaint_status_history_ready"] = True
     _TEST_APPS.append(app)
     return app
 
@@ -227,6 +233,124 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(b"NOT SENT", email.data)
             self.assertIn(b"Fictional recipient", email.data)
             self.assertIn(b"not official determinations or guaranteed outcomes", email.data)
+
+    def test_admin_status_history_records_actor_and_same_status_is_idempotent(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            admin = app.test_client()
+            register(admin, "history-admin@example.test")
+            created = admin.post("/complaints/new", data=complaint_form())
+            complaint_id = created.headers["Location"].rsplit("/", 1)[-1]
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "history-admin@example.test"))
+                user.is_admin = True
+                admin_id = user.user_id
+                db.session.commit()
+
+            reviewed = admin.post(f"/admin/complaint/{complaint_id}/status", data={"status": "Reviewed"})
+            resolved = admin.post(f"/admin/complaint/{complaint_id}/status", data={"status": "Resolved"})
+            unchanged = admin.post(f"/admin/complaint/{complaint_id}/status", data={"status": "Resolved"})
+            self.assertEqual(reviewed.status_code, 302)
+            self.assertEqual(resolved.status_code, 302)
+            self.assertEqual(unchanged.status_code, 302)
+            self.assertIn(b"no new history entry", admin.get(unchanged.headers["Location"]).data)
+            with app.app_context():
+                complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                events = db.session.scalars(
+                    select(ComplaintStatusHistory)
+                    .where(ComplaintStatusHistory.complaint_id == complaint_id)
+                    .order_by(ComplaintStatusHistory.changed_at, ComplaintStatusHistory.history_id)
+                ).all()
+                self.assertEqual(complaint.complaint_status, "Resolved")
+                self.assertEqual([event.new_status for event in events], ["Pending", "Reviewed", "Resolved"])
+                self.assertEqual(events[0].event_type, "submitted")
+                self.assertEqual(events[0].previous_status, None)
+                self.assertEqual(events[1].previous_status, "Pending")
+                self.assertEqual(events[2].previous_status, "Reviewed")
+                self.assertEqual(events[1].admin_user_id, admin_id)
+                self.assertEqual(events[2].admin_user_id, admin_id)
+                self.assertEqual(events[1].actor_name, "Test Person")
+                self.assertTrue(all(event.changed_at is not None for event in events))
+                self.assertEqual(len(events), 3)
+            detail = admin.get(f"/complaint/{complaint_id}")
+            self.assertEqual(detail.status_code, 200)
+            for value in (b"Status history", b"Pending", b"Reviewed", b"Resolved", b"Test Person"):
+                self.assertIn(value, detail.data)
+
+    def test_status_history_migration_backfills_once_and_downgrade_preserves_complaints(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            register(client, "migration-test@example.test")
+            created = client.post("/complaints/new", data=complaint_form("The city bus has not stopped at our public shelter."))
+            complaint_id = created.headers["Location"].rsplit("/", 1)[-1]
+            with app.app_context():
+                complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                complaint.complaint_status = "Reviewed"
+                db.session.commit()
+                ComplaintStatusHistory.__table__.drop(db.engine, checkfirst=True)
+                self.assertFalse(inspect(db.engine).has_table("complaint_status_history"))
+                command = app.test_cli_runner().invoke(args=["upgrade-complaint-status-history"])
+                self.assertEqual(command.exit_code, 0, command.output)
+                self.assertIn("baseline entry", command.output)
+                with db.engine.begin() as connection:
+                    upgrade_status_history(connection)
+                events = db.session.scalars(
+                    select(ComplaintStatusHistory).where(ComplaintStatusHistory.complaint_id == complaint_id)
+                ).all()
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[0].new_status, "Reviewed")
+                self.assertEqual(events[0].previous_status, None)
+                self.assertEqual(events[0].event_type, "baseline")
+                self.assertEqual(events[0].actor_name, "Status at history activation")
+                with db.engine.begin() as connection:
+                    downgrade_status_history(connection)
+                self.assertIsNotNone(db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id)))
+
+    def test_admin_status_route_requires_history_schema_and_does_not_update_without_it(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            admin = app.test_client()
+            register(admin, "missing-history-admin@example.test")
+            created = admin.post("/complaints/new", data=complaint_form())
+            complaint_id = created.headers["Location"].rsplit("/", 1)[-1]
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "missing-history-admin@example.test"))
+                user.is_admin = True
+                db.session.commit()
+                ComplaintStatusHistory.__table__.drop(db.engine, checkfirst=True)
+                app.extensions["complaint_status_history_ready"] = False
+            response = admin.post(f"/admin/complaint/{complaint_id}/status", data={"status": "Reviewed"})
+            self.assertEqual(response.status_code, 302)
+            self.assertIn(b"No change was made", admin.get(response.headers["Location"]).data)
+            with app.app_context():
+                complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                self.assertEqual(complaint.complaint_status, "Pending")
+
+    def test_status_update_failure_rolls_back_complaint_and_history_together(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            admin = app.test_client()
+            register(admin, "atomic-history-admin@example.test")
+            created = admin.post("/complaints/new", data=complaint_form())
+            complaint_id = created.headers["Location"].rsplit("/", 1)[-1]
+            with app.app_context():
+                user = db.session.scalar(select(User).where(User.email == "atomic-history-admin@example.test"))
+                user.is_admin = True
+                db.session.commit()
+            with patch.object(db.session, "commit", side_effect=SQLAlchemyError("private test detail")):
+                failed = admin.post(f"/admin/complaint/{complaint_id}/status", data={"status": "Reviewed"})
+            self.assertEqual(failed.status_code, 302)
+            page = admin.get(failed.headers["Location"])
+            self.assertIn(b"could not be confirmed", page.data)
+            with app.app_context():
+                complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                events = db.session.scalars(
+                    select(ComplaintStatusHistory).where(ComplaintStatusHistory.complaint_id == complaint_id)
+                ).all()
+                self.assertEqual(complaint.complaint_status, "Pending")
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[0].new_status, "Pending")
 
     def test_user_history_and_complaint_detail_are_owner_scoped(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
@@ -441,6 +565,12 @@ class WorkflowTests(unittest.TestCase):
             first_page = admin.get("/admin")
             self.assertEqual(first_page.status_code, 200)
             self.assertIn(b"Records by department", first_page.data)
+            self.assertIn(b"class=\"admin-record-table\"", first_page.data)
+            self.assertIn(b"data-label=\"Update status\"", first_page.data)
+            self.assertIn(b"status-legend", first_page.data)
+            style = (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
+            self.assertIn("@media(max-width:700px)", style)
+            self.assertIn("grid-template-columns:1fr", style)
             self.assertIn(b"Sanitation Department", first_page.data)
             self.assertIn(b"27 matches", first_page.data)
             self.assertIn(b"data-confirm-delete", first_page.data)
@@ -560,10 +690,26 @@ class WorkflowTests(unittest.TestCase):
             self.assertFalse(health.json["accounts_enabled"])
             self.assertFalse(health.json["persistent_storage_ready"])
 
+    def test_create_all_does_not_create_the_history_schema_implicitly(self):
+        app = create_app(
+            {
+                "TESTING": True,
+                "SECRET_KEY": "explicit-migration-test-secret-is-long-enough",
+                "SQLALCHEMY_DATABASE_URI": "sqlite://",
+            },
+            classifier=StubClassifier(),
+        )
+        with app.app_context():
+            self.assertFalse(inspect(db.engine).has_table("complaint_status_history"))
+            self.assertFalse(app.extensions["complaint_status_history_ready"])
+            db.session.remove()
+            for engine in db.engines.values():
+                engine.dispose()
+
     def test_postgres_url_is_normalized_and_explicit_configuration_enables_accounts(self):
         postgres_url = "postgresql://civic:secret@db.example.test:5432/civicsense"
         secret = "a-long-test-only-secret-key-value-that-is-not-real"
-        with tempfile.TemporaryDirectory(dir=ROOT / "tests"), patch.dict(os.environ, {"RENDER":"true", "DATABASE_URL":postgres_url, "SECRET_KEY":secret}, clear=True), patch.object(db, "create_all"):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests"), patch.dict(os.environ, {"RENDER":"true", "DATABASE_URL":postgres_url, "SECRET_KEY":secret}, clear=True), patch.object(db.metadata, "create_all"):
             app = create_app({"TESTING":True}, classifier=StubClassifier())
             _TEST_APPS.append(app)
             self.assertTrue(app.extensions["accounts_enabled"])
@@ -585,4 +731,3 @@ class WorkflowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

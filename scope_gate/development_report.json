@@ -1,0 +1,236 @@
+{
+  "dataset": "scope_gate/development_validation.jsonl",
+  "synthetic_examples_only": true,
+  "rows": 58,
+  "thresholds_selected_on_this_dataset": true,
+  "threshold_config": {
+    "schema_version": 1,
+    "method": "Reject only when both nearest-example similarity and scope-guard supported probability are below their selected floors.",
+    "similarity_minimum": 0.28,
+    "supported_probability_minimum": 0.375,
+    "selected_from": "scope_gate/development_validation.jsonl",
+    "synthetic_examples_only": true,
+    "development_supported_acceptance_floor": 0.95,
+    "not_a_reliability_claim": "Thresholds are exploratory and were selected on a small, manually authored synthetic development set."
+  },
+  "legacy_similarity_only_metrics": {
+    "supported_count": 30,
+    "supported_accepted": 16,
+    "supported_acceptance_rate": 0.5333333333333333,
+    "supported_false_rejections": 14,
+    "unsupported_count": 18,
+    "unsupported_rejected": 17,
+    "unsupported_rejection_rate": 0.9444444444444444,
+    "unsupported_false_acceptances": 1,
+    "ambiguous_count": 10,
+    "ambiguous_rejected": 4,
+    "ambiguous_rejection_rate": 0.4,
+    "clean_binary_precision": 0.9411764705882353,
+    "clean_binary_recall": 0.5333333333333333,
+    "clean_binary_f1": 0.6808510638297872,
+    "clean_binary_confusion_matrix": {
+      "labels": [
+        "supported",
+        "unsupported"
+      ],
+      "rows_actual_columns_predicted": [
+        [
+          16,
+          14
+        ],
+        [
+          1,
+          17
+        ]
+      ]
+    },
+    "per_category": {
+      "certificates": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "drainage": {
+        "support": 3,
+        "accepted": 2,
+        "false_rejections": 1,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "electricity": {
+        "support": 3,
+        "accepted": 1,
+        "false_rejections": 2,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "public_health": {
+        "support": 3,
+        "accepted": 2,
+        "false_rejections": 1,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.3333333333333333
+      },
+      "roads": {
+        "support": 3,
+        "accepted": 0,
+        "false_rejections": 3,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.6666666666666666
+      },
+      "sanitation": {
+        "support": 3,
+        "accepted": 1,
+        "false_rejections": 2,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.3333333333333333
+      },
+      "street_lighting": {
+        "support": 3,
+        "accepted": 2,
+        "false_rejections": 1,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.6666666666666666
+      },
+      "transport": {
+        "support": 3,
+        "accepted": 2,
+        "false_rejections": 1,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "water_supply": {
+        "support": 3,
+        "accepted": 1,
+        "false_rejections": 2,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "welfare": {
+        "support": 3,
+        "accepted": 2,
+        "false_rejections": 1,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.3333333333333333
+      }
+    }
+  },
+  "dual_evidence_metrics": {
+    "supported_count": 30,
+    "supported_accepted": 30,
+    "supported_acceptance_rate": 1.0,
+    "supported_false_rejections": 0,
+    "unsupported_count": 18,
+    "unsupported_rejected": 16,
+    "unsupported_rejection_rate": 0.8888888888888888,
+    "unsupported_false_acceptances": 2,
+    "ambiguous_count": 10,
+    "ambiguous_rejected": 1,
+    "ambiguous_rejection_rate": 0.1,
+    "clean_binary_precision": 0.9375,
+    "clean_binary_recall": 1.0,
+    "clean_binary_f1": 0.967741935483871,
+    "clean_binary_confusion_matrix": {
+      "labels": [
+        "supported",
+        "unsupported"
+      ],
+      "rows_actual_columns_predicted": [
+        [
+          30,
+          0
+        ],
+        [
+          2,
+          16
+        ]
+      ]
+    },
+    "per_category": {
+      "certificates": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "drainage": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "electricity": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "public_health": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.3333333333333333
+      },
+      "roads": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.6666666666666666
+      },
+      "sanitation": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.3333333333333333
+      },
+      "street_lighting": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 2,
+        "category_accuracy": 0.6666666666666666
+      },
+      "transport": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "water_supply": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 3,
+        "category_accuracy": 1.0
+      },
+      "welfare": {
+        "support": 3,
+        "accepted": 3,
+        "false_rejections": 0,
+        "category_prediction_correct": 1,
+        "category_accuracy": 0.3333333333333333
+      }
+    }
+  },
+  "feature_threshold_reason_counts": {
+    "legacy_rejected_only_by_similarity": 35,
+    "dual_gate_rejected_with_both_signals_below_floor": 17
+  },
+  "explicit_unsupported_intents_rejected": 0,
+  "limitations": [
+    "All examples are fictional and manually authored; results are not population estimates.",
+    "The development set is small and is used to select these thresholds.",
+    "The scope guard uses thirty synthetic unsupported training examples; this remains a small, hand-authored sample.",
+    "Ambiguous examples are reported separately and are not treated as clean supported or unsupported labels.",
+    "The locked 123-row grouped civic holdout and its report are not opened by this script."
+  ]
+}

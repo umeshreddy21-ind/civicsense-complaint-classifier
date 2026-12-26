@@ -1,0 +1,58 @@
+{"id":"dev-water-01","label":"water_supply","synthetic":true,"text":"Municipal water has not reached the houses at the end of our lane for two mornings."}
+{"id":"dev-water-02","label":"water_supply","synthetic":true,"text":"The neighborhood tap runs for only a few minutes and then stops."}
+{"id":"dev-water-03","label":"water_supply","synthetic":true,"text":"Our community water tank has not been refilled this week."}
+{"id":"dev-sanitation-01","label":"sanitation","synthetic":true,"text":"Collection workers missed the recycling bins on our block again."}
+{"id":"dev-sanitation-02","label":"sanitation","synthetic":true,"text":"Waste has been sitting beside the public container for several days."}
+{"id":"dev-sanitation-03","label":"sanitation","synthetic":true,"text":"The municipal sweeping crew has not cleaned the market street."}
+{"id":"dev-roads-01","label":"roads","synthetic":true,"text":"A deep pothole has opened in the lane outside the school."}
+{"id":"dev-roads-02","label":"roads","synthetic":true,"text":"The public road surface is breaking apart near the bridge."}
+{"id":"dev-roads-03","label":"roads","synthetic":true,"text":"Several loose paving blocks make the footpath unsafe."}
+{"id":"dev-electricity-01","label":"electricity","synthetic":true,"text":"Power has gone off across our block twice every evening this week."}
+{"id":"dev-electricity-02","label":"electricity","synthetic":true,"text":"There is no municipal electricity in our lane after yesterday's storm."}
+{"id":"dev-electricity-03","label":"electricity","synthetic":true,"text":"Voltage keeps dropping in homes throughout our neighborhood."}
+{"id":"dev-lighting-01","label":"street_lighting","synthetic":true,"text":"The public lamps beside the community hall are dark at night."}
+{"id":"dev-lighting-02","label":"street_lighting","synthetic":true,"text":"Two street lights near the crossing have failed and need repair."}
+{"id":"dev-lighting-03","label":"street_lighting","synthetic":true,"text":"Our road has no working public lights after sunset."}
+{"id":"dev-transport-01","label":"transport","synthetic":true,"text":"The city bus passes our stop without opening its doors."}
+{"id":"dev-transport-02","label":"transport","synthetic":true,"text":"Public buses on the east route are arriving far behind schedule."}
+{"id":"dev-transport-03","label":"transport","synthetic":true,"text":"There are too few government buses serving our neighborhood."}
+{"id":"dev-drainage-01","label":"drainage","synthetic":true,"text":"Rainwater stays pooled because the roadside drain is blocked."}
+{"id":"dev-drainage-02","label":"drainage","synthetic":true,"text":"The storm drain outside our homes is full of silt and rubbish."}
+{"id":"dev-drainage-03","label":"drainage","synthetic":true,"text":"An open public drain is overflowing into the street."}
+{"id":"dev-certificates-01","label":"certificates","synthetic":true,"text":"My application for a government birth certificate has not moved for weeks."}
+{"id":"dev-certificates-02","label":"certificates","synthetic":true,"text":"The local office has not issued my residence certificate."}
+{"id":"dev-certificates-03","label":"certificates","synthetic":true,"text":"I need help correcting a spelling error on a public certificate."}
+{"id":"dev-health-01","label":"public_health","synthetic":true,"text":"The municipal health centre has been closed during its listed hours."}
+{"id":"dev-health-02","label":"public_health","synthetic":true,"text":"There is no nurse available at the government clinic in our area."}
+{"id":"dev-health-03","label":"public_health","synthetic":true,"text":"The public vaccination camp did not open at the announced location."}
+{"id":"dev-welfare-01","label":"welfare","synthetic":true,"text":"My public pension payment has not appeared for two months."}
+{"id":"dev-welfare-02","label":"welfare","synthetic":true,"text":"The local office has not processed my government food assistance request."}
+{"id":"dev-welfare-03","label":"welfare","synthetic":true,"text":"I cannot get an update about my public housing benefit application."}
+{"id":"dev-out-01","label":"unsupported","synthetic":true,"text":"My private bank app rejected my transfer and locked me out of the account."}
+{"id":"dev-out-02","label":"unsupported","synthetic":true,"text":"The rental car company added an unexplained cleaning fee to my final bill."}
+{"id":"dev-out-03","label":"unsupported","synthetic":true,"text":"A private seller sent me a damaged phone and refuses to replace it."}
+{"id":"dev-out-04","label":"unsupported","synthetic":true,"text":"My personal email service keeps deleting messages from the inbox."}
+{"id":"dev-out-05","label":"unsupported","synthetic":true,"text":"The airline has not refunded the extra baggage charge."}
+{"id":"dev-out-06","label":"unsupported","synthetic":true,"text":"A commercial delivery company left my parcel at the wrong house."}
+{"id":"dev-out-07","label":"unsupported","synthetic":true,"text":"My private internet provider has an outage in my apartment."}
+{"id":"dev-out-08","label":"unsupported","synthetic":true,"text":"A restaurant charged me for a meal that never arrived."}
+{"id":"dev-out-09","label":"unsupported","synthetic":true,"text":"I need to reset the password for my personal photo storage account."}
+{"id":"dev-out-10","label":"unsupported","synthetic":true,"text":"The washing machine I ordered online arrived with a broken door."}
+{"id":"dev-out-11","label":"unsupported","synthetic":true,"text":"My private insurance company denied reimbursement for a dental visit."}
+{"id":"dev-out-12","label":"unsupported","synthetic":true,"text":"I cannot renew a subscription to a paid video service."}
+{"id":"dev-out-13","label":"unsupported","synthetic":true,"text":"The taxi booking application charged my card twice."}
+{"id":"dev-out-14","label":"unsupported","synthetic":true,"text":"I want to exchange a jacket I bought from a retail shop."}
+{"id":"dev-out-15","label":"unsupported","synthetic":true,"text":"A private school has not sent my child's class timetable."}
+{"id":"dev-out-16","label":"unsupported","synthetic":true,"text":"The battery in my personal laptop no longer charges."}
+{"id":"dev-out-17","label":"unsupported","synthetic":true,"text":"My hotel booking was cancelled by the travel website."}
+{"id":"dev-out-18","label":"unsupported","synthetic":true,"text":"I need to dispute a purchase on my credit card statement."}
+{"id":"dev-amb-01","label":"ambiguous","synthetic":true,"text":"I cannot get through to the office and need help."}
+{"id":"dev-amb-02","label":"ambiguous","synthetic":true,"text":"The service on my route has become unreliable."}
+{"id":"dev-amb-03","label":"ambiguous","synthetic":true,"text":"Something near my home has stopped working."}
+{"id":"dev-amb-04","label":"ambiguous","synthetic":true,"text":"The account I use for the service is locked."}
+{"id":"dev-amb-05","label":"ambiguous","synthetic":true,"text":"The lights are not working where I live."}
+{"id":"dev-amb-06","label":"ambiguous","synthetic":true,"text":"The public counter gave me no useful information."}
+{"id":"dev-amb-07","label":"ambiguous","synthetic":true,"text":"The payment has been delayed and I do not know why."}
+{"id":"dev-amb-08","label":"ambiguous","synthetic":true,"text":"A vehicle keeps blocking the entrance to our street."}
+{"id":"dev-amb-09","label":"ambiguous","synthetic":true,"text":"There is a bad smell in the building every evening."}
+{"id":"dev-amb-10","label":"ambiguous","synthetic":true,"text":"I need a document corrected but I am not sure which office handles it."}
