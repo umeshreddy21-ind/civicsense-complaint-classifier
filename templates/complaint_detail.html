@@ -17,6 +17,7 @@
   </section>
   <section class="card">
     <h2>AI recommendation</h2>
+    <p class="transparency-note">CivicSense is not a government portal. These AI suggestions are not official decisions, and this private record has not been sent to a department.</p>
     <p><b>Category</b><br>{{ complaint.category|replace('_',' ')|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.category_confidence * 100) }}%</span></p>
     <p><b>Predicted department</b><br>{{ complaint.department }} <span class="confidence-inline">{{ '%.1f'|format(complaint.department_confidence * 100) }}%</span></p>
     <p><b>Urgency</b><br>{{ complaint.urgency|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.urgency_confidence * 100) }}%</span></p>

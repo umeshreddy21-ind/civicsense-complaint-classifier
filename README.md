@@ -44,7 +44,9 @@ cd app_bundle/CivicSense-Complaint-Classifier
 python app.py
 ```
 
-Public classifier previews are never saved. Signed-in complaint records are stored only after separate user consent. The app requires English input.
+Public classifier previews are never saved or forwarded. `POST /submit` only runs the classifier and renders the result; it does not create a database row. The Render blueprint sets `CIVICSENSE_SAVE_SUBMISSIONS=false`, although the route itself is no-save regardless of that variable. An empty complaints table is therefore expected when only the public classifier is used. A failed signed-in save cannot be ruled out from an empty table alone.
+
+Signed-in complaint records are stored only after a user signs in and checks the separate complaint-consent box. `POST /complaints/new` validates the description and location fields, classifies the description, builds a fictional email preview, and commits the complaint through SQLAlchemy. Database write errors trigger rollback and an error message. Records stay in the account database; no department receives them. Users should not place passwords, payment details, or unrelated personal information in complaint descriptions. The app requires English input.
 
 To rebuild the grouped split, run model comparison, train and calibrate, and produce a final holdout report:
 
@@ -84,6 +86,42 @@ The signed-in workflow is separate from the public classifier preview:
 Complaint details show a chronological status history. New submissions create a Pending event; administrator changes record previous status, new status, authenticated administrator ID, a name snapshot and timestamp in the same transaction as the complaint update. Saving the same status creates no duplicate. Failed writes roll back both rows. Existing complaints receive one clearly labelled baseline event when the migration runs; the app does not invent older status changes. If the history table is absent, status changes are paused with a clear message and no complaint status is changed.
 
 The migration file is `migrations/complaint_status_history.py`. On an approved target database, run `flask --app app upgrade-complaint-status-history` from the assembled app directory. For a local database, run the same command before testing status updates. The command creates only the new table and idempotently inserts baseline entries. It does not delete or rewrite existing complaint rows. The reversible `downgrade` helper drops the history table and its audit entries; do not run that against production. No migration was run against production for this branch.
+
+#### Production migration runbook (plan only)
+
+This command must not be run on production until the owner has reviewed and approved the target. First verify the Neon project, `production` branch, and database identity without displaying a connection URL. Take and verify a Neon backup/restore point or a secure database export before the schema change. The current custom migration has no Alembic version table; its installation state is checked by table presence.
+
+Read-only preflight queries:
+
+```sql
+SELECT current_database();
+SELECT to_regclass('public.users') AS users_table,
+       to_regclass('public.complaints') AS complaints_table,
+       to_regclass('public.complaint_status_history') AS history_table;
+SELECT count(*) AS complaint_rows FROM public.complaints;
+```
+
+After separate approval, the documented execution command is:
+
+```text
+flask --app app upgrade-complaint-status-history
+```
+
+Read-only postflight queries should confirm the history table exists, compare the complaint row count with preflight, and check history totals:
+
+```sql
+SELECT to_regclass('public.complaint_status_history') AS history_table;
+SELECT count(*) AS complaint_rows FROM public.complaints;
+SELECT count(*) AS history_rows,
+       count(*) FILTER (WHERE event_type = 'baseline') AS baseline_rows
+FROM public.complaint_status_history;
+```
+
+The additive schema is one `complaint_status_history` table: an integer history ID; complaint ID with cascade-delete foreign key; previous/new statuses; nullable admin ID with set-null foreign key; actor-name snapshot; event type; and timestamp. It adds valid-status/event check constraints and indexes for complaint, complaint plus time, and admin. No existing table is altered. The CLI wraps the create/backfill in one SQLAlchemy transaction. PostgreSQL supports transactional DDL, but this branch has no isolated PostgreSQL integration test, so PostgreSQL rollback behavior is not claimed as verified here. SQLite's legacy transaction mode can leave the new table behind after a test failure; rerunning the migration is idempotent and creates exactly one baseline event per complaint. The isolated SQLite test covers safe retry and unchanged complaint statuses. The migration has no data-preserving downgrade: its `downgrade` helper drops all status-history rows. If a completed production migration needs recovery, restore from the verified backup rather than running `downgrade` against production.
+
+#### Independent synthetic classifier check
+
+The manually authored test-only examples and results are documented in [the synthetic readiness report](tests/reports/synthetic-readiness-2026-12-27.md). The current unchanged model assigned the exact expected category to 34/50 supported examples, rejected 6/50 supported examples, assigned 10/50 to a wrong civic category, and accepted 30/50 unsupported or unclear examples. This is a small diagnostic sample, not evidence of reliable real-world accuracy or out-of-scope detection. The separate fixed smoke examples also recorded one street-lighting complaint as Roads; see `tests/application_regression_report.json`. Neither evaluation was used to change models, thresholds, or calibration, and the locked holdout was not read.
 
 For local development, run python app.py; it uses data/civicsense_accounts.sqlite. On Render, account features stay disabled unless the existing service has both a PostgreSQL DATABASE_URL and a strong SECRET_KEY of at least 32 characters. The app does not fall back to temporary SQLite for hosted account storage. Set these values in the existing service's private environment settings; do not commit secrets. The blueprint declares them as unsynchronized values and does not create a database or paid resource. Keep the free web service as configured. Until persistent PostgreSQL and the key are configured, the hosted classifier remains a no-save preview.
 
