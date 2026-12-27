@@ -72,6 +72,50 @@ def _normalize_database_url(value: str | None) -> str | None:
     return value
 
 
+def _database_diagnostic_snapshot(engine) -> dict:
+    """Read database identity and expected table presence in one transaction."""
+    with engine.connect() as connection:
+        with connection.begin():
+            provider = connection.dialect.name
+            identity = {
+                "current_database": None,
+                "current_user": None,
+                "current_schema": None,
+                "server_version": None,
+                "server_address": None,
+            }
+            if provider == "postgresql":
+                connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+                identity_row = connection.execute(text("""
+                    SELECT current_database() AS current_database,
+                           current_user AS database_role,
+                           current_schema() AS current_schema,
+                           current_setting('server_version') AS server_version,
+                           inet_server_addr()::text AS server_address
+                """)).mappings().one()
+                identity = {
+                    "current_database": identity_row["current_database"],
+                    "current_user": identity_row["database_role"],
+                    "current_schema": identity_row["current_schema"],
+                    "server_version": identity_row["server_version"],
+                    "server_address": identity_row["server_address"],
+                }
+
+            inspector = inspect(connection)
+            schema = "public" if provider == "postgresql" else None
+            tables = {
+                name: inspector.has_table(name, schema=schema)
+                for name in ("users", "complaints", "complaint_status_history")
+            }
+
+    return {
+        "connection_status": "ok",
+        "database_provider": provider,
+        **identity,
+        "tables": tables,
+    }
+
+
 def _valid_next_url(target: str | None) -> bool:
     if not target:
         return False
@@ -369,6 +413,40 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
             "accounts_enabled": app.extensions["accounts_enabled"],
             "persistent_storage_ready": database_ok,
         }), status_code
+
+    @app.get("/internal/db-diagnostic")
+    def internal_database_diagnostic():
+        expected_token = os.environ.get("DB_DIAGNOSTIC_TOKEN", "")
+        # A 256-bit URL-safe token is 43 characters or longer. Keep the
+        # endpoint undiscoverable when no sufficiently strong token is set.
+        if len(expected_token) < 43:
+            abort(404)
+        supplied_token = request.headers.get("X-DB-Diagnostic-Token", "")
+        if not supplied_token or not secrets.compare_digest(
+            supplied_token.encode("utf-8"), expected_token.encode("utf-8")
+        ):
+            abort(403)
+
+        provider = db.engine.dialect.name
+        try:
+            result = _database_diagnostic_snapshot(db.engine)
+        except SQLAlchemyError as exc:
+            # Do not log driver messages: they can contain connection details.
+            current_app.logger.warning(
+                "Database identity diagnostic failed (%s)", type(exc).__name__
+            )
+            result = {
+                "connection_status": "unavailable",
+                "database_provider": provider,
+            }
+            status_code = 503
+        else:
+            status_code = 200
+
+        response = jsonify(result)
+        response.status_code = status_code
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.post("/submit")
     def submit_complaint():
