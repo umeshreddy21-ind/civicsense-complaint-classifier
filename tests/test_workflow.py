@@ -136,7 +136,10 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("script-src 'self'", home.headers["Content-Security-Policy"])
             self.assertIn(b"Smarter classification for better civic services.", home.data)
             self.assertNotIn(b"Natural Language Processing and machine learning", home.data)
-            self.assertNotIn(b"CivicSense is not an official government service.", home.data)
+            self.assertIn(b"independent prototype, not a government portal", home.data)
+            self.assertIn(b"AI suggestions, not official decisions", home.data)
+            self.assertIn(b"Public preview text is not saved or forwarded", home.data)
+            self.assertIn(b"passwords, payment details", home.data)
             self.assertNotIn("Private preview · Public descriptions are not stored".encode(), home.data)
             self.assertNotIn(b"A prototype for exploring AI-assisted civic service triage.", home.data)
             self.assertNotIn(b"Independent Student Project", home.data)
@@ -146,6 +149,8 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"Prediction results", response.data)
             self.assertIn(b"Sanitation Department", response.data)
+            self.assertIn(b"These are AI suggestions, not official decisions", response.data)
+            self.assertIn(b"This public preview was not saved or sent to a department", response.data)
             for removed in (
                 b"Describe a civic service issue in English.",
                 b"Examples of issues this model is trained to recognize",
@@ -203,18 +208,29 @@ class WorkflowTests(unittest.TestCase):
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(User.user_id))), 0)
 
-    def test_complaint_creation_history_and_email_preview_are_private_and_not_sent(self):
+    def test_complaint_creation_history_and_email_preview_disclose_admin_access_and_not_sent(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
             app = create_test_app(directory)
             client = app.test_client()
             register(client)
+            no_consent_data = complaint_form()
+            no_consent_data.pop("complaint_consent")
+            no_consent = client.post("/complaints/new", data=no_consent_data)
+            self.assertEqual(no_consent.status_code, 200)
+            self.assertIn(b"Consent is required before saving this complaint.", no_consent.data)
+            self.assertIn(b"may be accessed by authorized CivicSense administrators", no_consent.data)
+            self.assertIn(b"not automatically forwarded to any government department", no_consent.data)
+            with app.app_context():
+                self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
             response = client.post("/complaints/new", data=complaint_form())
             self.assertEqual(response.status_code, 302)
             detail_url = response.headers["Location"]
             detail = client.get(detail_url)
             self.assertEqual(detail.status_code, 200)
             self.assertIn(b"CS-", detail.data)
-            self.assertNotIn(b"not official determinations or guaranteed outcomes", detail.data)
+            self.assertIn(b"CivicSense is not a government portal", detail.data)
+            self.assertIn(b"may be accessed by authorized CivicSense administrators", detail.data)
+            self.assertIn(b"has not been forwarded to a government department", detail.data)
             with app.app_context():
                 complaint = db.session.scalar(select(Complaint))
                 self.assertEqual(complaint.category, "sanitation")
@@ -241,7 +257,9 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(b"DEMO ONLY", email.data)
             self.assertIn(b"NOT SENT", email.data)
             self.assertIn(b"Fictional recipient", email.data)
-            self.assertIn(b"not official determinations or guaranteed outcomes", email.data)
+            self.assertIn(b"AI suggestions", email.data)
+            self.assertIn(b"This fictional email preview is not sent or forwarded", email.data)
+            self.assertIn(b"passwords, payment details", email.data)
 
     def test_admin_status_history_records_actor_and_same_status_is_idempotent(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
@@ -312,9 +330,64 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(events[0].previous_status, None)
                 self.assertEqual(events[0].event_type, "baseline")
                 self.assertEqual(events[0].actor_name, "Status at history activation")
+                self.assertEqual(complaint.complaint_status, "Reviewed")
+                inspector = inspect(db.engine)
+                foreign_keys = {
+                    tuple(item["constrained_columns"]): item
+                    for item in inspector.get_foreign_keys("complaint_status_history")
+                }
+                self.assertEqual(set(foreign_keys), {("complaint_id",), ("admin_user_id",)})
+                self.assertEqual(foreign_keys[("complaint_id",)]["referred_table"], "complaints")
+                self.assertEqual(foreign_keys[("complaint_id",)]["options"].get("ondelete"), "CASCADE")
+                self.assertEqual(foreign_keys[("admin_user_id",)]["referred_table"], "users")
+                self.assertEqual(foreign_keys[("admin_user_id",)]["options"].get("ondelete"), "SET NULL")
+                index_names = {item["name"] for item in inspector.get_indexes("complaint_status_history")}
+                self.assertIn("ix_complaint_status_history_complaint_changed", index_names)
+                self.assertIn("ix_complaint_status_history_complaint_id", index_names)
+                self.assertIn("ix_complaint_status_history_admin_user_id", index_names)
                 with db.engine.begin() as connection:
                     downgrade_status_history(connection)
                 self.assertIsNotNone(db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id)))
+
+    def test_status_history_migration_failure_preserves_status_and_can_retry(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            register(client, "migration-rollback@example.test")
+            created = client.post("/complaints/new", data=complaint_form())
+            complaint_id = created.headers["Location"].rsplit("/", 1)[-1]
+            with app.app_context():
+                ComplaintStatusHistory.__table__.drop(db.engine, checkfirst=True)
+                app.extensions["complaint_status_history_ready"] = False
+
+            from migrations.complaint_status_history import upgrade as real_upgrade
+
+            def create_then_fail(connection):
+                real_upgrade(connection)
+                raise RuntimeError("synthetic migration rollback check")
+
+            with patch("migrations.complaint_status_history.upgrade", side_effect=create_then_fail):
+                result = app.test_cli_runner().invoke(args=["upgrade-complaint-status-history"])
+            self.assertNotEqual(result.exit_code, 0)
+            with app.app_context():
+                complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                self.assertIsNotNone(complaint)
+                self.assertEqual(complaint.complaint_status, "Pending")
+
+            # SQLite's legacy transaction mode can leave CREATE TABLE behind
+            # after a failed transaction. A retry must safely complete the
+            # additive migration and preserve the complaint's current status.
+            retry = app.test_cli_runner().invoke(args=["upgrade-complaint-status-history"])
+            self.assertEqual(retry.exit_code, 0, retry.output)
+            with app.app_context():
+                self.assertTrue(inspect(db.engine).has_table("complaint_status_history"))
+                events = db.session.scalars(
+                    select(ComplaintStatusHistory).where(ComplaintStatusHistory.complaint_id == complaint_id)
+                ).all()
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[0].new_status, "Pending")
+                complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+                self.assertEqual(complaint.complaint_status, "Pending")
 
     def test_admin_status_route_requires_history_schema_and_does_not_update_without_it(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:

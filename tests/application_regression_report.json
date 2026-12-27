@@ -2,8 +2,8 @@
   "route": "POST /submit using the shipped ComplaintClassifier and a no-save test config",
   "scope": "Application smoke examples only; no held-out model rows are read or used for tuning.",
   "public_preview_saved_rows_after_all_cases": 0,
-  "passed": 6,
-  "failed": 2,
+  "passed": 7,
+  "failed": 1,
   "results": [
     {
       "name": "Test 1",
@@ -53,38 +53,46 @@
     {
       "name": "Test 4",
       "expected_category": "electricity",
-      "actual_category": "rejected",
-      "actual_department": "not shown",
-      "actual_urgency": "not shown",
-      "calibrated_confidence_values_visible": {},
-      "rejected": true,
-      "matches_expected_behavior": false,
+      "actual_category": "Electricity",
+      "actual_department": "Electricity Department",
+      "actual_urgency": "High",
+      "calibrated_confidence_values_visible": {
+        "category": "71.6%",
+        "department": "79.9%",
+        "urgency": "69.6%"
+      },
+      "rejected": false,
+      "matches_expected_behavior": true,
       "http_status": 200
     },
     {
       "name": "Test 5",
       "expected_category": "transport",
-      "actual_category": "rejected",
-      "actual_department": "not shown",
-      "actual_urgency": "not shown",
-      "calibrated_confidence_values_visible": {},
-      "rejected": true,
-      "matches_expected_behavior": false,
+      "actual_category": "Transport",
+      "actual_department": "Transport Department",
+      "actual_urgency": "Medium",
+      "calibrated_confidence_values_visible": {
+        "category": "18.7%",
+        "department": "24.1%",
+        "urgency": "65.9%"
+      },
+      "rejected": false,
+      "matches_expected_behavior": true,
       "http_status": 200
     },
     {
       "name": "Test 6",
       "expected_category": "street_lighting",
-      "actual_category": "Street Lighting",
-      "actual_department": "Electricity Department",
+      "actual_category": "Roads",
+      "actual_department": "Roads Department",
       "actual_urgency": "High",
       "calibrated_confidence_values_visible": {
-        "category": "46.3%",
-        "department": "49.8%",
-        "urgency": "60.8%"
+        "category": "47.9%",
+        "department": "57.6%",
+        "urgency": "68.7%"
       },
       "rejected": false,
-      "matches_expected_behavior": true,
+      "matches_expected_behavior": false,
       "http_status": 200
     },
     {
