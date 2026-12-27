@@ -23,6 +23,14 @@ class ConfigurationSafetyTests(unittest.TestCase):
         self.assertIn('os.environ.get("DATABASE_URL")', source)
         self.assertIn('os.environ.get("SECRET_KEY")', source)
 
+    def test_database_diagnostic_token_is_environment_only(self):
+        source = (ROOT / "app.py").read_text(encoding="utf-8")
+        manifest = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        self.assertIn('os.environ.get("DB_DIAGNOSTIC_TOKEN", "")', source)
+        self.assertIn('request.headers.get("X-DB-Diagnostic-Token", "")', source)
+        self.assertIn("secrets.compare_digest(", source)
+        self.assertNotIn("DB_DIAGNOSTIC_TOKEN", manifest)
+
     def test_complaint_privacy_copy_discloses_authorized_admin_access(self):
         form = (ROOT / "templates" / "complaint_form.html").read_text(encoding="utf-8")
         detail = (ROOT / "templates" / "complaint_detail.html").read_text(encoding="utf-8")
