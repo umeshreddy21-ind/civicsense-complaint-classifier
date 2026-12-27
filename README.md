@@ -46,7 +46,7 @@ python app.py
 
 Public classifier previews are never saved or forwarded. `POST /submit` only runs the classifier and renders the result; it does not create a database row. The Render blueprint sets `CIVICSENSE_SAVE_SUBMISSIONS=false`, although the route itself is no-save regardless of that variable. An empty complaints table is therefore expected when only the public classifier is used. A failed signed-in save cannot be ruled out from an empty table alone.
 
-Signed-in complaint records are stored only after a user signs in and checks the separate complaint-consent box. `POST /complaints/new` validates the description and location fields, classifies the description, builds a fictional email preview, and commits the complaint through SQLAlchemy. Database write errors trigger rollback and an error message. Records stay in the account database; no department receives them. Users should not place passwords, payment details, or unrelated personal information in complaint descriptions. The app requires English input.
+Signed-in complaint records are stored in CivicSense's configured database only after a user signs in and checks the separate complaint-consent box. `POST /complaints/new` validates the description and location fields, classifies the description, builds a fictional email preview, and commits the complaint through SQLAlchemy. Database write errors trigger rollback and an error message. The account owner and authorized CivicSense administrators may access a saved record. It is not automatically forwarded to a government department. Users should not place passwords, payment details, or unrelated personal information in complaint descriptions. The app requires English input.
 
 To rebuild the grouped split, run model comparison, train and calibrate, and produce a final holdout report:
 
@@ -78,7 +78,7 @@ The signed-in workflow is separate from the public classifier preview:
 
 - Public /submit requests are classified in memory and never saved.
 - Registration requires consent to store a profile. Complaint creation requires separate consent before storing complaint text, location fields and an optional image.
-- Users can view only their own complaint history and records. Administrators have a separately checked dashboard with search across references and complaint text, category, department, urgency, status and date filters, department totals, and 25-record pages. Status changes preserve the active filters. Admins can permanently delete one selected complaint after a confirmation prompt and CSRF-protected POST; that route does not delete the user or their other complaints.
+- Users can view their own complaint history and records. Authorized administrators have a separately checked dashboard with search across references and complaint text, category, department, urgency, status and date filters, department totals, and 25-record pages. Status changes preserve the active filters. Admins can permanently delete one selected complaint after a confirmation prompt and CSRF-protected POST; that route does not delete the user or their other complaints.
 - Passwords are stored as Werkzeug password hashes. Flask-WTF CSRF protection covers state-changing forms. Session cookies are HttpOnly and SameSite=Lax; Render uses Secure cookies.
 - Uploaded JPEG, PNG and WebP files are limited to 5 MB, decoded and re-encoded as JPEG to strip metadata.
 - SQLAlchemy `create_all` creates only the existing core account tables. It never installs the status-history table; a reviewed, explicit migration is required in every environment.

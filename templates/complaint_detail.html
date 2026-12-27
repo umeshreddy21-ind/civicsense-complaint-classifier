@@ -2,7 +2,7 @@
 {% block title %}{{ complaint.complaint_id }}{% endblock %}
 {% block content %}
 <section class="page-heading">
-  <span class="eyebrow">PRIVATE COMPLAINT RECORD</span>
+  <span class="eyebrow">COMPLAINT RECORD</span>
   <h1>{{ complaint.complaint_id }}</h1>
   <p>Submitted {{ complaint.created_at.strftime('%Y-%m-%d %H:%M UTC') }} · <span class="status status-{{ complaint.complaint_status|lower }}">{{ complaint.complaint_status }}</span></p>
 </section>
@@ -17,7 +17,7 @@
   </section>
   <section class="card">
     <h2>AI recommendation</h2>
-    <p class="transparency-note">CivicSense is not a government portal. These AI suggestions are not official decisions, and this private record has not been sent to a department.</p>
+    <p class="transparency-note">CivicSense is not a government portal. These AI suggestions are not official decisions. This complaint may be accessed by authorized CivicSense administrators and has not been forwarded to a government department.</p>
     <p><b>Category</b><br>{{ complaint.category|replace('_',' ')|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.category_confidence * 100) }}%</span></p>
     <p><b>Predicted department</b><br>{{ complaint.department }} <span class="confidence-inline">{{ '%.1f'|format(complaint.department_confidence * 100) }}%</span></p>
     <p><b>Urgency</b><br>{{ complaint.urgency|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.urgency_confidence * 100) }}%</span></p>

@@ -23,6 +23,19 @@ class ConfigurationSafetyTests(unittest.TestCase):
         self.assertIn('os.environ.get("DATABASE_URL")', source)
         self.assertIn('os.environ.get("SECRET_KEY")', source)
 
+    def test_complaint_privacy_copy_discloses_authorized_admin_access(self):
+        form = (ROOT / "templates" / "complaint_form.html").read_text(encoding="utf-8")
+        detail = (ROOT / "templates" / "complaint_detail.html").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for content in (form, detail, readme):
+            with self.subTest(content=content[:40]):
+                self.assertIn("authorized CivicSense administrators", content)
+                self.assertNotIn("private to your account", content.lower())
+                self.assertNotIn("private account", content.lower())
+        self.assertIn("not automatically forwarded to any government department", form)
+        self.assertIn("has not been forwarded to a government department", detail)
+        self.assertIn("It is not automatically forwarded to a government department.", readme)
+
 
 if __name__ == "__main__":
     unittest.main()

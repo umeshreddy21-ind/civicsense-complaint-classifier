@@ -4,7 +4,7 @@
 <section class="page-heading">
   <span class="eyebrow">SIGNED-IN WORKFLOW</span>
   <h1>Prepare a civic complaint record</h1>
-  <p>Your record is private to your account after you consent to save it. CivicSense is not a government portal and does not forward complaints.</p>
+  <p>After you provide consent, your complaint is saved in CivicSense and may be accessed by authorized CivicSense administrators. It is not automatically forwarded to any government department.</p>
   <p class="transparency-note">Predictions are AI suggestions, not official decisions. Do not include passwords, payment details or unrelated personal information.</p>
 </section>
 <form class="card complaint-form" method="post" enctype="multipart/form-data" data-prevent-duplicate>
@@ -51,11 +51,11 @@
   <div class="consent-box">
     <label class="check" for="complaint_consent">
       <input id="complaint_consent" type="checkbox" name="complaint_consent" value="yes" required {% if consent_given %}checked{% endif %} {% if field_errors.get('complaint_consent') %}aria-invalid="true" aria-describedby="complaint-consent-error"{% endif %}>
-      <span>I consent to storing this complaint, its location details and any optional photo in my private account. This is a demonstration; no government department receives this complaint.</span>
+      <span>I consent to saving this complaint, its location details and any optional photo in CivicSense. Authorized CivicSense administrators may access it. It will not be automatically forwarded to a government department.</span>
     </label>
     {% if field_errors.get('complaint_consent') %}<p class="field-error" id="complaint-consent-error" role="alert">{{ field_errors.complaint_consent }}</p>{% endif %}
   </div>
-  <button class="button primary" type="submit">Classify and save private record →</button>
+  <button class="button primary" type="submit">Classify and save complaint →</button>
 </form>
 {% endblock %}
 

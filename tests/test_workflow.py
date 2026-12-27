@@ -208,7 +208,7 @@ class WorkflowTests(unittest.TestCase):
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(User.user_id))), 0)
 
-    def test_complaint_creation_history_and_email_preview_are_private_and_not_sent(self):
+    def test_complaint_creation_history_and_email_preview_disclose_admin_access_and_not_sent(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
             app = create_test_app(directory)
             client = app.test_client()
@@ -218,6 +218,8 @@ class WorkflowTests(unittest.TestCase):
             no_consent = client.post("/complaints/new", data=no_consent_data)
             self.assertEqual(no_consent.status_code, 200)
             self.assertIn(b"Consent is required before saving this complaint.", no_consent.data)
+            self.assertIn(b"may be accessed by authorized CivicSense administrators", no_consent.data)
+            self.assertIn(b"not automatically forwarded to any government department", no_consent.data)
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
             response = client.post("/complaints/new", data=complaint_form())
@@ -227,7 +229,8 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(detail.status_code, 200)
             self.assertIn(b"CS-", detail.data)
             self.assertIn(b"CivicSense is not a government portal", detail.data)
-            self.assertIn(b"this private record has not been sent to a department", detail.data)
+            self.assertIn(b"may be accessed by authorized CivicSense administrators", detail.data)
+            self.assertIn(b"has not been forwarded to a government department", detail.data)
             with app.app_context():
                 complaint = db.session.scalar(select(Complaint))
                 self.assertEqual(complaint.category, "sanitation")
