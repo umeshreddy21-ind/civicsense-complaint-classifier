@@ -10,9 +10,23 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       form.dataset.submitting = "true";
-      form.querySelectorAll('button[type="submit"]').forEach((button) => {
+      form.querySelectorAll('button[type="submit"]:enabled').forEach((button) => {
+        button.dataset.originalLabel = button.textContent;
         button.disabled = true;
         if (button.dataset.submittingLabel) button.textContent = button.dataset.submittingLabel;
+      });
+    });
+  });
+
+  // A browser can restore a submitted form from its back-forward cache.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    document.querySelectorAll('form[data-submitting="true"]').forEach((form) => {
+      delete form.dataset.submitting;
+      form.querySelectorAll("button[data-original-label]").forEach((button) => {
+        button.textContent = button.dataset.originalLabel;
+        delete button.dataset.originalLabel;
+        button.disabled = false;
       });
     });
   });
