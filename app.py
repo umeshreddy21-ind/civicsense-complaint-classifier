@@ -29,7 +29,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError, Ti
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import ALLOWED_STATUSES, STATUS_OPTIONS, Complaint, ComplaintStatusHistory, User, db, utcnow
-from email_preview import PREVIEW_NOTICE, PREVIEW_STATUS, build_email_preview
+from email_preview import PREVIEW_STATUS, build_email_preview, draft_body, draft_status
 from monitoring import capture_exception, initialize_error_monitoring
 from model import ComplaintClassifier
 from scope_gate.intent import AMBIGUOUS
@@ -257,6 +257,9 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
             return None
         return db.session.get(User, user_id)
 
+    app.add_template_filter(draft_status)
+    app.add_template_filter(draft_body)
+
     @app.context_processor
     def inject_site_state():
         labels = _model_category_labels(model_service, "")
@@ -276,8 +279,6 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         ]
         return {
             "accounts_enabled": app.extensions["accounts_enabled"],
-            "preview_notice": PREVIEW_NOTICE,
-            "preview_status": PREVIEW_STATUS,
             "department_emails": DEPARTMENT_EMAILS,
             "supported_categories": categories,
         }
@@ -446,7 +447,7 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
                 try:
                     db.session.commit()
                     login_user(user, remember=False, fresh=True)
-                    flash("Your account is ready. Complaint submission is still a demonstration workflow.", "success")
+                    flash("Your account is ready.", "success")
                     return redirect(url_for("dashboard"))
                 except IntegrityError as exc:
                     _rollback_database_error("Account registration", exc)

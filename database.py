@@ -9,6 +9,8 @@ from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import CheckConstraint, Index, LargeBinary
 
+from email_preview import PREVIEW_STATUS
+
 
 db = SQLAlchemy()
 
@@ -87,7 +89,7 @@ class Complaint(db.Model):
     department_confidence = db.Column(db.Float, nullable=False)
     urgency_confidence = db.Column(db.Float, nullable=False)
     complaint_status = db.Column(db.String(32), nullable=False, default="Pending")
-    email_routing_status = db.Column(db.String(80), nullable=False, default="Email Prepared – Demo Only")
+    email_routing_status = db.Column(db.String(80), nullable=False, default=PREVIEW_STATUS)
     email_recipient = db.Column(db.String(254), nullable=False)
     email_subject = db.Column(db.String(240), nullable=False)
     email_preview = db.Column(db.Text, nullable=False)

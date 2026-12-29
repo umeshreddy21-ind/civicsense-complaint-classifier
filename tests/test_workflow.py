@@ -16,7 +16,7 @@ from werkzeug.security import check_password_hash
 
 from app import create_app
 from database import Complaint, ComplaintStatusHistory, User, db
-from email_preview import PREVIEW_NOTICE, PREVIEW_STATUS
+from email_preview import PREVIEW_STATUS
 from prepare_dataset import prepare_rows
 from routing import DEPARTMENT_EMAILS, route_for_category
 from migrations.complaint_status_history import downgrade as downgrade_status_history
@@ -136,10 +136,10 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("script-src 'self'", home.headers["Content-Security-Policy"])
             self.assertIn(b"Smarter classification for better civic services.", home.data)
             self.assertNotIn(b"Natural Language Processing and machine learning", home.data)
-            self.assertIn(b"independent prototype, not a government portal", home.data)
-            self.assertIn(b"AI suggestions, not official decisions", home.data)
-            self.assertIn(b"Public preview text is not saved or forwarded", home.data)
-            self.assertIn(b"passwords, payment details", home.data)
+            self.assertNotIn(b"independent prototype, not a government portal", home.data)
+            self.assertNotIn(b"AI suggestions, not official decisions", home.data)
+            self.assertNotIn(b"Public preview text is not saved or forwarded", home.data)
+            self.assertNotIn(b"passwords, payment details", home.data)
             self.assertNotIn("Private preview · Public descriptions are not stored".encode(), home.data)
             self.assertNotIn(b"A prototype for exploring AI-assisted civic service triage.", home.data)
             self.assertNotIn(b"Independent Student Project", home.data)
@@ -149,8 +149,8 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"Prediction results", response.data)
             self.assertIn(b"Sanitation Department", response.data)
-            self.assertIn(b"These are AI suggestions, not official decisions", response.data)
-            self.assertIn(b"This public preview was not saved or sent to a department", response.data)
+            self.assertNotIn(b"These are AI suggestions, not official decisions", response.data)
+            self.assertNotIn(b"This public preview was not saved or sent to a department", response.data)
             for removed in (
                 b"Describe a civic service issue in English.",
                 b"Examples of issues this model is trained to recognize",
@@ -183,7 +183,10 @@ class WorkflowTests(unittest.TestCase):
                 self.assertTrue(check_password_hash(user.password_hash, "correct horse battery staple"))
                 self.assertNotEqual(user.password_hash, "correct horse battery staple")
                 self.assertTrue(user.profile_consent_at)
-            self.assertIn(b"Hello, Test.", client.get("/dashboard").data)
+            dashboard = client.get("/dashboard")
+            self.assertIn(b"Hello, Test.", dashboard.data)
+            self.assertIn(b"Your account is ready.", dashboard.data)
+            self.assertNotIn(b"demonstration", dashboard.data)
             duplicate_client = app.test_client()
             self.assertEqual(duplicate_client.post("/register", data={"full_name":"Other","email":"person@example.test","password":"long enough password","profile_consent":"yes"}).status_code, 200)
             client.post("/logout")
@@ -208,7 +211,7 @@ class WorkflowTests(unittest.TestCase):
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(User.user_id))), 0)
 
-    def test_complaint_creation_history_and_email_preview_disclose_admin_access_and_not_sent(self):
+    def test_complaint_consent_history_and_email_draft(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
             app = create_test_app(directory)
             client = app.test_client()
@@ -218,8 +221,10 @@ class WorkflowTests(unittest.TestCase):
             no_consent = client.post("/complaints/new", data=no_consent_data)
             self.assertEqual(no_consent.status_code, 200)
             self.assertIn(b"Consent is required before saving this complaint.", no_consent.data)
-            self.assertIn(b"may be accessed by authorized CivicSense administrators", no_consent.data)
-            self.assertIn(b"not automatically forwarded to any government department", no_consent.data)
+            self.assertNotIn(b"may be accessed by authorized CivicSense administrators", no_consent.data)
+            self.assertNotIn(b"not automatically forwarded to any government department", no_consent.data)
+            self.assertIn(b"Authorized CivicSense administrators may access it.", no_consent.data)
+            self.assertIn(b"I consent to saving this complaint", no_consent.data)
             with app.app_context():
                 self.assertEqual(db.session.scalar(select(db.func.count(Complaint.id))), 0)
             response = client.post("/complaints/new", data=complaint_form())
@@ -228,15 +233,17 @@ class WorkflowTests(unittest.TestCase):
             detail = client.get(detail_url)
             self.assertEqual(detail.status_code, 200)
             self.assertIn(b"CS-", detail.data)
-            self.assertIn(b"CivicSense is not a government portal", detail.data)
-            self.assertIn(b"may be accessed by authorized CivicSense administrators", detail.data)
-            self.assertIn(b"has not been forwarded to a government department", detail.data)
+            self.assertNotIn(b"CivicSense is not a government portal", detail.data)
+            self.assertNotIn(b"may be accessed by authorized CivicSense administrators", detail.data)
+            self.assertNotIn(b"has not been forwarded to a government department", detail.data)
             with app.app_context():
                 complaint = db.session.scalar(select(Complaint))
                 self.assertEqual(complaint.category, "sanitation")
                 self.assertEqual(complaint.email_recipient, "sanitation@civicsense.example")
                 self.assertEqual(complaint.email_routing_status, PREVIEW_STATUS)
-                self.assertIn("No email has been sent", complaint.email_preview)
+                self.assertNotIn("No email has been sent", complaint.email_preview)
+                self.assertNotIn("demonstration", complaint.email_preview)
+                self.assertIn("Routing department: Sanitation", complaint.email_preview)
                 self.assertIn(complaint.email_subject, complaint.email_preview)
                 for value in (
                     "Test Person", "person@example.test", "555-0100",
@@ -253,13 +260,53 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(b"CS-", history.data)
             email = client.get(detail_url + "/email-preview")
             self.assertEqual(email.status_code, 200)
-            self.assertNotIn(PREVIEW_NOTICE.encode(), email.data)
-            self.assertIn(b"DEMO ONLY", email.data)
-            self.assertIn(b"NOT SENT", email.data)
-            self.assertIn(b"Fictional recipient", email.data)
-            self.assertIn(b"AI suggestions", email.data)
-            self.assertIn(b"This fictional email preview is not sent or forwarded", email.data)
-            self.assertIn(b"passwords, payment details", email.data)
+            self.assertIn(b"Department email preview", email.data)
+            self.assertIn(b"<b>Status</b> Draft", email.data)
+            self.assertIn(b"Copy preview text", email.data)
+            self.assertIn(b"sanitation@civicsense.example", email.data)
+            self.assertNotIn(b"No actual email", email.data)
+            self.assertNotIn(b"DEMO ONLY", email.data)
+            self.assertNotIn(b"NOT SENT", email.data)
+            self.assertNotIn(b"Fictional recipient", email.data)
+            self.assertNotIn(b"AI suggestions", email.data)
+            self.assertNotIn(b"This fictional email preview is not sent or forwarded", email.data)
+            self.assertNotIn(b"passwords, payment details", email.data)
+
+    def test_saved_draft_copy_is_cleaned_without_changing_user_text_or_database(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
+            app = create_test_app(directory)
+            client = app.test_client()
+            register(client)
+            description = "Fictional Road has a broken lamp. Demo Only <script>alert(1)</script>"
+            created = client.post("/complaints/new", data=complaint_form(description))
+            self.assertEqual(created.status_code, 302)
+            path = created.headers["Location"]
+            with app.app_context():
+                row = db.session.scalar(select(Complaint))
+                old_status = "Email Prepared \u2013 Demo Only"
+                old_body = row.email_preview.replace(
+                    "USER DETAILS:\n",
+                    "A complaint has been prepared for review through the CivicSense demonstration. "
+                    "No email has been sent and no department has received this information.\n\nUSER DETAILS:\n",
+                ).replace("- Routing department:", "- Demo routing department:")
+                row.email_routing_status = old_status
+                row.email_preview = old_body
+                db.session.commit()
+            for url in (path, path + "/email-preview"):
+                page = client.get(url)
+                self.assertEqual(page.status_code, 200)
+                self.assertNotIn(old_status.encode(), page.data)
+                self.assertIn(b"Draft", page.data)
+                self.assertNotIn(b"CivicSense demonstration", page.data)
+                self.assertNotIn(b"No email has been sent", page.data)
+                self.assertNotIn(b"Demo routing department:", page.data)
+                self.assertIn(b"Fictional Road has a broken lamp. Demo Only &lt;script&gt;", page.data)
+                self.assertNotIn(b"<script>alert(1)</script>", page.data)
+            self.assertIn(b"Routing department: Sanitation", page.data)
+            with app.app_context():
+                row = db.session.scalar(select(Complaint))
+                self.assertEqual(row.email_preview, old_body)
+                self.assertEqual(row.email_routing_status, old_status)
 
     def test_admin_status_history_records_actor_and_same_status_is_idempotent(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "tests") as directory:
