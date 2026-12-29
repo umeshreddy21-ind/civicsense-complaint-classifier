@@ -32,6 +32,7 @@ from database import ALLOWED_STATUSES, STATUS_OPTIONS, Complaint, ComplaintStatu
 from email_preview import PREVIEW_NOTICE, PREVIEW_STATUS, build_email_preview
 from monitoring import capture_exception, initialize_error_monitoring
 from model import ComplaintClassifier
+from scope_gate.intent import AMBIGUOUS
 from routing import DEPARTMENT_EMAILS, route_for_category
 
 
@@ -359,6 +360,10 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
     def index():
         return render_template("index.html", model_ready=model_service.ready, result=None, error=None)
 
+    @app.get("/favicon.ico")
+    def favicon():
+        return app.send_static_file("civic.svg")
+
     @app.get("/health")
     def health():
         database_ok = False
@@ -380,9 +385,13 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
 
     @app.post("/submit")
     def submit_complaint():
-        text_value = _clean_text(request.form.get("complaint_text", ""), MAX_COMPLAINT_LENGTH)
+        raw_text = request.form.get("complaint_text", "")
+        if len(raw_text) > MAX_COMPLAINT_LENGTH:
+            return render_template("index.html", model_ready=model_service.ready, result=None,
+                                   error=f"Keep the description under {MAX_COMPLAINT_LENGTH} characters."), 400
+        text_value = _clean_text(raw_text, MAX_COMPLAINT_LENGTH)
         if len(text_value) < MIN_COMPLAINT_LENGTH:
-            return render_template("index.html", model_ready=model_service.ready, result=None, error=f"Please enter at least {MIN_COMPLAINT_LENGTH} characters so the classifier has enough context."), 400
+            return render_template("index.html", model_ready=model_service.ready, result=None, error=AMBIGUOUS), 400
         if any(char.isalpha() and not char.isascii() for char in text_value):
             return render_template("index.html", model_ready=model_service.ready, result=None, error="Please describe the issue in English so the classifier can assess it reliably."), 400
         if not model_service.ready:
@@ -521,7 +530,7 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
             values["complaint_description"] = description
             consent_given = request.form.get("complaint_consent") == "yes"
             if len(description) < MIN_COMPLAINT_LENGTH:
-                field_errors["complaint_description"] = f"Describe the issue in at least {MIN_COMPLAINT_LENGTH} characters."
+                field_errors["complaint_description"] = AMBIGUOUS
             elif len(raw_description) > MAX_COMPLAINT_LENGTH:
                 field_errors["complaint_description"] = f"Keep the description under {MAX_COMPLAINT_LENGTH} characters."
             elif any(char.isalpha() and not char.isascii() for char in description):

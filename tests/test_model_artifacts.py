@@ -26,7 +26,7 @@ class ModelArtifactTests(unittest.TestCase):
         result = self.classifier.predict("I am unable to reset my private bank mobile application password and cannot access my banking account.")
         self.assertFalse(result["accepted"])
         self.assertEqual(result["status"], "rejected")
-        self.assertIn("Unable to classify this complaint confidently", result["message"])
+        self.assertEqual(result["message"], "This issue does not fall under the supported civic service categories. Please submit a civic-related complaint.")
         self.assertNotIn("category", result)
         self.assertNotIn("department", result)
         self.assertNotIn("urgency", result)

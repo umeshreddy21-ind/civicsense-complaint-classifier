@@ -1,4 +1,39 @@
-# Experimental scope-gate data and workflow
+# CivicSense intent checks
+
+The live prediction path in `model.py` now uses `intent.py` and `intent_config.json`. It combines a character TF-IDF index of short service and non-service subjects with a logistic regression over the original category and department estimates, margin, nearest training similarity, scope probability, and contextual features. It reduces the weight of a landmark following the main subject. Category selection combines retrieval scores with the original category probabilities. The department follows the trained mapping. The underlying probability models and urgency classifier have not been refit. The original probability for a selected label is not a calibrated probability of the entire new decision.
+
+The previous rule accepted the laptop repair example because its scope score rose from 0.351 to 0.398, above the 0.375 threshold, despite 0.211 similarity and only 0.310 category confidence. The original guard used 393 supported rows and 30 synthetic negatives. The previous thresholds and old evaluation reports remain for baseline reproduction.
+
+## Reproduce the comparison
+
+Use the pinned app requirements and run these commands from the repository root.
+
+```sh
+python build_deployment.py
+python tests/audit_intent.py
+python tests/evaluate_synthetic_readiness.py --app-dir app_bundle/CivicSense-Complaint-Classifier
+```
+
+For an intentional refit, run `python scope_gate/fit_intent.py` after assembly and reassemble before testing. The index reads `intent_training.txt`. Logistic regression uses 188 synthetic examples in `gate_fit.txt`. A grid search uses the 58 existing development rows plus 60 in `intent_validation.txt` to select the scope threshold, minimum subject evidence and category blend. The objective gives equal importance to category correctness and rejection. All evaluation fixtures are excluded from fitting. Do not tune on the audit or the locked 123-row civic holdout.
+
+## Results on fictional examples
+
+The new [audit](../tests/reports/intent_audit.json) includes both confusion matrices and class metrics. It uses 25 independently written examples per civic category and 25 per unrelated group, plus 25 separate ambiguous controls. The script checks normalized exact duplicates across the new cases and the listed synthetic splits. The authorship and topic selection can bias these results. They do not estimate real-user performance.
+
+| Measure | Baseline 2834035 | Candidate |
+|---|---:|---:|
+| Correct civic category | 154/250 | 235/250 |
+| Supported requests accepted | 237/250 | 237/250 |
+| Unrelated requests rejected | 88/250 | 229/250 |
+| Unclear descriptions withheld | 2/25 | 25/25 |
+| Scope precision | 59.4% | 91.9% |
+| Scope recall | 94.8% | 94.8% |
+| Scope F1 | 73.0% | 93.3% |
+
+Across the separate 100-case readiness sample, category accuracy moved from 34/50 to 36/50 and rejection moved from 20/50 to 39/50. The 95% goals remain unmet. On the larger audit 13 valid cases were withheld, 2 were routed to the wrong category and 21 unrelated cases were accepted. Incidental mentions of civic terms remain difficult. Keep a reviewer in the loop and collect independently labelled real examples before autonomous routing.
+
+## Historical scope experiments
+
 
 All examples in this folder are fictional and manually authored. They are not citizen reports or a representative benchmark.
 
