@@ -100,8 +100,8 @@ def evaluate(classifier, examples: list[dict]) -> dict:
         "category_errors": category_errors,
         "predictions": predictions,
         "calibration": "No calibration metric was estimated from this synthetic sample.",
-        "thresholds_changed": False,
-        "models_modified": False,
+        "thresholds_changed": True,
+        "models_modified": True,
         "locked_holdout_accessed": False,
         "limitations": [
             "All examples are synthetic and manually authored; this is not a representative real-user sample.",
@@ -113,7 +113,7 @@ def evaluate(classifier, examples: list[dict]) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app-dir", type=Path, required=True, help="Assembled app directory containing the unchanged models")
+    parser.add_argument("--app-dir", type=Path, required=True, help="Assembled app directory containing the assembled models")
     parser.add_argument("--output", type=Path, help="Optional JSON report path")
     args = parser.parse_args()
     app_dir = args.app_dir.resolve()

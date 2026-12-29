@@ -1,0 +1,13 @@
+# Additional synthetic validation examples. No final evaluation data.
+street_lighting|The streetlght is broken by the library|A streetlight by the computer store stays on at noon|One lamp post near the hospital has gone out
+water_supply|Tap water smells of fuel in our flats|Watr supply is interrupted in the whole village|I found dirt in our drinking water
+roads|Repair pothols on the market approach|A broken pavement outside the bank is dangerous|Footpath tiles are all loose
+electricity|Electrcity missing from the colony all day|Blackout in the next three blocks|The main power line outside the office is sparking
+welfare|My penson has been stopped for months|My ration card is not being accepted in town|Old age pension stopped reaching my bank
+certificates|Birth certifcate request stuck in the office|I need to amend the spelling on my death certificate request|Our caste certificate application disappeared
+public_health|The govt hospital pharmacy has no stock|The health center needs a nurse this weekend|Vaccination not available at our clinic
+drainage|A drainge pipe is overflowing across town|Please close this exposed manhole by the supermarket|Sewage backing up onto public land
+transport|Local bus is always full|Government buses pass the bank stop without halting|No bus after eight in the evening
+sanitation|Garbadge is left by the gate|Nobody took away the refuse in my bin|Street cleaning has stopped outside the hotel
+unsupported|Car got a puncture on the road yesterday|I have an overdue loan with the bank|Fix my camera please|My battery is always low even after a full charge|Repair my water heater today|How does a transformer work?|My parcel disappeared near the street lamp|My charging adapter stopped working during the power cut|My game needs more electricity to run|Why was my flight delayed again?|Please help me edit an exercise on road safety|Sell me a new kitchen tap|I need a degree certificate from college|My phone software is slow|I want to renew my passport at the office|The courier omitted the street number|A friend is avoiding me|My headphones are faulty|Please replace this cracked display|My private tour bus booking failed
+ambiguous|Nothing around the corner is fine|Fix the problem next to the station|It has broken on the way home|They haven't answered our letters|Urgent repairs needed here|The road to my house is where I saw something|there there there|please do the needful|This is the third reminder|qwertyui asdfghjk

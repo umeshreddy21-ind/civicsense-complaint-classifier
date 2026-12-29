@@ -1,0 +1,556 @@
+{
+  "sample": "500 synthetic supported and unsupported cases plus 25 ambiguous controls",
+  "baseline": "28340352872380c094e3d56318c0337e7afb3bee",
+  "before": {
+    "correct_categories": 154,
+    "category_accuracy": 0.616,
+    "tp": 237,
+    "fp": 162,
+    "tn": 88,
+    "fn": 13,
+    "scope_precision": 0.5939849624060151,
+    "scope_recall": 0.948,
+    "scope_f1": 0.7303543913713405,
+    "false_acceptance": 0.648,
+    "false_rejection": 0.052,
+    "rejection_rate": 0.352,
+    "per_group_correct": {
+      "water_supply": 18,
+      "sanitation": 12,
+      "roads": 14,
+      "electricity": 20,
+      "street_lighting": 16,
+      "transport": 22,
+      "drainage": 13,
+      "certificates": 18,
+      "public_health": 14,
+      "welfare": 7,
+      "devices": 9,
+      "finance": 8,
+      "purchases": 12,
+      "media": 11,
+      "vehicles": 6,
+      "social": 8,
+      "private_service": 9,
+      "learning": 6,
+      "other_government": 6,
+      "incidental": 13
+    },
+    "labels": [
+      "certificates",
+      "drainage",
+      "electricity",
+      "public_health",
+      "roads",
+      "sanitation",
+      "street_lighting",
+      "transport",
+      "water_supply",
+      "welfare",
+      "rejected"
+    ],
+    "matrix_actual_rows_predicted_columns": [
+      [
+        18,
+        1,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3
+      ],
+      [
+        0,
+        13,
+        0,
+        2,
+        2,
+        3,
+        3,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        20,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        1,
+        0,
+        14,
+        1,
+        3,
+        1,
+        0,
+        1,
+        0,
+        2
+      ],
+      [
+        0,
+        2,
+        3,
+        0,
+        14,
+        2,
+        3,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        3,
+        0,
+        3,
+        3,
+        12,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        3,
+        1,
+        2,
+        1,
+        16,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        22,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        0,
+        18,
+        0,
+        0
+      ],
+      [
+        8,
+        2,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        1,
+        7,
+        4
+      ],
+      [
+        28,
+        14,
+        12,
+        13,
+        27,
+        17,
+        5,
+        11,
+        20,
+        15,
+        88
+      ]
+    ],
+    "classification_report": {
+      "certificates": {
+        "precision": 0.3,
+        "recall": 0.72,
+        "f1-score": 0.4235294117647059,
+        "support": 25.0
+      },
+      "drainage": {
+        "precision": 0.35135135135135137,
+        "recall": 0.52,
+        "f1-score": 0.41935483870967744,
+        "support": 25.0
+      },
+      "electricity": {
+        "precision": 0.5128205128205128,
+        "recall": 0.8,
+        "f1-score": 0.625,
+        "support": 25.0
+      },
+      "public_health": {
+        "precision": 0.4117647058823529,
+        "recall": 0.56,
+        "f1-score": 0.4745762711864407,
+        "support": 25.0
+      },
+      "roads": {
+        "precision": 0.25,
+        "recall": 0.56,
+        "f1-score": 0.345679012345679,
+        "support": 25.0
+      },
+      "sanitation": {
+        "precision": 0.2857142857142857,
+        "recall": 0.48,
+        "f1-score": 0.3582089552238806,
+        "support": 25.0
+      },
+      "street_lighting": {
+        "precision": 0.5517241379310345,
+        "recall": 0.64,
+        "f1-score": 0.5925925925925926,
+        "support": 25.0
+      },
+      "transport": {
+        "precision": 0.6285714285714286,
+        "recall": 0.88,
+        "f1-score": 0.7333333333333333,
+        "support": 25.0
+      },
+      "water_supply": {
+        "precision": 0.4,
+        "recall": 0.72,
+        "f1-score": 0.5142857142857142,
+        "support": 25.0
+      },
+      "welfare": {
+        "precision": 0.3181818181818182,
+        "recall": 0.28,
+        "f1-score": 0.2978723404255319,
+        "support": 25.0
+      },
+      "rejected": {
+        "precision": 0.8712871287128713,
+        "recall": 0.352,
+        "f1-score": 0.5014245014245015,
+        "support": 250.0
+      },
+      "accuracy": 0.484,
+      "macro avg": {
+        "precision": 0.4437650335605141,
+        "recall": 0.5920000000000001,
+        "f1-score": 0.4805324519356416,
+        "support": 500.0
+      },
+      "weighted avg": {
+        "precision": 0.6361499763790748,
+        "recall": 0.484,
+        "f1-score": 0.4899338742056285,
+        "support": 500.0
+      }
+    },
+    "ambiguous_withheld_of_25": 2
+  },
+  "after": {
+    "correct_categories": 235,
+    "category_accuracy": 0.94,
+    "tp": 237,
+    "fp": 21,
+    "tn": 229,
+    "fn": 13,
+    "scope_precision": 0.9186046511627907,
+    "scope_recall": 0.948,
+    "scope_f1": 0.9330708661417323,
+    "false_acceptance": 0.084,
+    "false_rejection": 0.052,
+    "rejection_rate": 0.916,
+    "per_group_correct": {
+      "water_supply": 21,
+      "sanitation": 23,
+      "roads": 23,
+      "electricity": 24,
+      "street_lighting": 24,
+      "transport": 24,
+      "drainage": 24,
+      "certificates": 23,
+      "public_health": 24,
+      "welfare": 25,
+      "devices": 24,
+      "finance": 23,
+      "purchases": 25,
+      "media": 25,
+      "vehicles": 24,
+      "social": 24,
+      "private_service": 23,
+      "learning": 21,
+      "other_government": 25,
+      "incidental": 15
+    },
+    "labels": [
+      "certificates",
+      "drainage",
+      "electricity",
+      "public_health",
+      "roads",
+      "sanitation",
+      "street_lighting",
+      "transport",
+      "water_supply",
+      "welfare",
+      "rejected"
+    ],
+    "matrix_actual_rows_predicted_columns": [
+      [
+        23,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        23,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        24,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        21,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        25,
+        0
+      ],
+      [
+        0,
+        3,
+        1,
+        3,
+        0,
+        3,
+        1,
+        4,
+        5,
+        1,
+        229
+      ]
+    ],
+    "classification_report": {
+      "certificates": {
+        "precision": 1.0,
+        "recall": 0.92,
+        "f1-score": 0.9583333333333334,
+        "support": 25.0
+      },
+      "drainage": {
+        "precision": 0.8571428571428571,
+        "recall": 0.96,
+        "f1-score": 0.9056603773584906,
+        "support": 25.0
+      },
+      "electricity": {
+        "precision": 0.96,
+        "recall": 0.96,
+        "f1-score": 0.96,
+        "support": 25.0
+      },
+      "public_health": {
+        "precision": 0.8888888888888888,
+        "recall": 0.96,
+        "f1-score": 0.9230769230769231,
+        "support": 25.0
+      },
+      "roads": {
+        "precision": 1.0,
+        "recall": 0.92,
+        "f1-score": 0.9583333333333334,
+        "support": 25.0
+      },
+      "sanitation": {
+        "precision": 0.8846153846153846,
+        "recall": 0.92,
+        "f1-score": 0.9019607843137255,
+        "support": 25.0
+      },
+      "street_lighting": {
+        "precision": 0.96,
+        "recall": 0.96,
+        "f1-score": 0.96,
+        "support": 25.0
+      },
+      "transport": {
+        "precision": 0.8275862068965517,
+        "recall": 0.96,
+        "f1-score": 0.8888888888888888,
+        "support": 25.0
+      },
+      "water_supply": {
+        "precision": 0.8076923076923077,
+        "recall": 0.84,
+        "f1-score": 0.8235294117647058,
+        "support": 25.0
+      },
+      "welfare": {
+        "precision": 0.9615384615384616,
+        "recall": 1.0,
+        "f1-score": 0.9803921568627451,
+        "support": 25.0
+      },
+      "rejected": {
+        "precision": 0.9462809917355371,
+        "recall": 0.916,
+        "f1-score": 0.9308943089430894,
+        "support": 250.0
+      },
+      "accuracy": 0.928,
+      "macro avg": {
+        "precision": 0.9176131907736355,
+        "recall": 0.9378181818181819,
+        "f1-score": 0.9264608652613852,
+        "support": 500.0
+      },
+      "weighted avg": {
+        "precision": 0.9305137012064911,
+        "recall": 0.928,
+        "f1-score": 0.9284559149181519,
+        "support": 500.0
+      }
+    },
+    "ambiguous_withheld_of_25": 25
+  }
+}
