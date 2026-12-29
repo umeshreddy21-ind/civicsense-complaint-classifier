@@ -18,7 +18,7 @@
   <hr>
   <h2>Request account deletion</h2>
   <p class="muted">An administrator will review this request.</p>
-  <form method="post" action="{{ url_for('account_deletion_request') }}" onsubmit="return confirm('Submit an account deletion request?')">
+  <form method="post" action="{{ url_for('account_deletion_request') }}" data-prevent-duplicate data-confirm-delete="Submit an account deletion request?">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button danger" type="submit">Request deletion</button>
   </form>
 </section>

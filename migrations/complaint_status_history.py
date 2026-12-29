@@ -67,8 +67,16 @@ def _history_table(metadata: MetaData) -> Table:
 
 def upgrade(bind: Engine | Connection) -> None:
     """Create the new table and add one honest baseline per existing record."""
+    if isinstance(bind, Engine):
+        with bind.begin() as connection:
+            upgrade(connection)
+        return
     if not inspect(bind).has_table("complaints") or not inspect(bind).has_table("users"):
         raise RuntimeError("The existing users and complaints tables must be present first.")
+    if bind.dialect.name == "postgresql":
+        # Fail before DDL if another migration or a complaint writer is active.
+        # Hold the lock until the caller commits the baseline in this transaction.
+        bind.exec_driver_sql("LOCK TABLE complaints IN SHARE ROW EXCLUSIVE MODE NOWAIT")
     metadata = MetaData()
     # Reflect only the existing table definitions so the new foreign keys can
     # resolve without emitting any DDL for users or complaints.
@@ -111,5 +119,9 @@ def upgrade(bind: Engine | Connection) -> None:
 
 def downgrade(bind: Engine | Connection) -> None:
     """Remove the new history table; this drops the audit records it contains."""
+    if isinstance(bind, Engine):
+        with bind.begin() as connection:
+            downgrade(connection)
+        return
     if inspect(bind).has_table(TABLE_NAME):
         Table(TABLE_NAME, MetaData(), autoload_with=bind).drop(bind)

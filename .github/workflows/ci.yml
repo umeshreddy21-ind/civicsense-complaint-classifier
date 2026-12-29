@@ -42,3 +42,38 @@ jobs:
 
       - name: Check installed dependencies
         run: python -m pip check
+
+      - name: Check form behavior
+        run: node --test tests/form_controls.test.js
+
+      - name: Test concurrent migrations, admin updates and backup recovery
+        timeout-minutes: 6
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          postgres --version
+          python tests/postgres_readiness.py
+
+      - name: Run fixed preview regression cases
+        working-directory: app_bundle/CivicSense-Complaint-Classifier
+        run: |
+          python ../../tests/run_regression_suite.py
+          python - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("../../tests/application_regression_report.json").read_text())
+          print("Preview cases passed", report["passed"], "failed", report["failed"])
+          assert report["passed"] == 8 and report["failed"] == 0
+          assert report["public_preview_saved_rows_after_all_cases"] == 0
+          assert all(row["http_status"] == 200 for row in report["results"])
+          PY
+
+      - name: Measure synthetic classification behavior
+        run: |
+          python tests/evaluate_synthetic_readiness.py --app-dir app_bundle/CivicSense-Complaint-Classifier > "$RUNNER_TEMP/synthetic.json"
+          python - <<'PY'
+          import json, os, pathlib
+          report = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / "synthetic.json").read_text())
+          print("Synthetic examples", report["example_count"])
+          print("Supported categories", report["supported"]["correct_category"], "of", report["supported"]["examples"])
+          print("Correct rejections", report["negative_examples"]["correct_rejections"], "of", report["negative_examples"]["examples"])
+          assert not report["locked_holdout_accessed"]
+          PY

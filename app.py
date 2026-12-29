@@ -25,7 +25,7 @@ from flask_login import LoginManager, current_user, login_required, login_user, 
 from flask_wtf.csrf import CSRFProtect
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, inspect, select, text
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError, TimeoutError as PoolTimeout
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import ALLOWED_STATUSES, STATUS_OPTIONS, Complaint, ComplaintStatusHistory, User, db, utcnow
@@ -342,6 +342,14 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         if complaint is None:
             abort(404)
         return complaint
+
+    @app.errorhandler(OperationalError)
+    @app.errorhandler(PoolTimeout)
+    def database_unavailable(error):
+        # Login and the first complaint read happen before the commit handler.
+        # Avoid a template here because it can re-enter the failed user lookup.
+        _rollback_database_error("Database access", error)
+        return "Database temporarily unavailable. Check the current status before retrying.", 503
 
     @app.errorhandler(413)
     def request_too_large(_error):
@@ -795,7 +803,10 @@ def create_app(config: dict | None = None, classifier=None) -> Flask:
         status = request.form.get("status", "")
         if status not in ALLOWED_STATUSES:
             abort(400, description="Choose one of the listed complaint statuses.")
-        complaint = db.session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
+        # Concurrent admins must read the last committed status before appending an event.
+        complaint = db.session.scalar(
+            select(Complaint).where(Complaint.complaint_id == complaint_id).with_for_update()
+        )
         if complaint is None:
             abort(404)
         if not status_history_available():
