@@ -54,6 +54,11 @@ def cluster():
                             "-A", "scram-sha-256", "--pwfile", pw], **run_opts)
         finally:
             pw.unlink(missing_ok=True)
+        # The clients use authenticated loopback TCP. Avoid the distribution's
+        # system-owned socket directory on unprivileged Linux CI runners.
+        if os.name != "nt":
+            with (data / "postgresql.conf").open("a", encoding="utf-8") as config:
+                config.write("\nunix_socket_directories = ''\n")
         ctl = [pg_ctl, "-D", data, "-w", "-t", "55"]
         try:
             try:
