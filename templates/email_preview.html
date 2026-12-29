@@ -2,17 +2,15 @@
 {% block title %}Email preview{% endblock %}
 {% block content %}
 <section class="page-heading">
-  <span class="eyebrow">DEMO ONLY · NOT SENT</span>
-  <h1>Fictional department email preview</h1>
-  <p>CivicSense is not a government portal. Predicted categories, departments and urgency are AI suggestions, not official decisions. This fictional email preview is not sent or forwarded; do not include passwords, payment details or unrelated personal information in a complaint.</p>
+  <h1>Department email preview</h1>
 </section>
 <section class="card email-card">
   <div class="email-meta">
-    <span><b>Fictional recipient</b> {{ complaint.email_recipient }}</span>
+    <span><b>Recipient</b> {{ complaint.email_recipient }}</span>
     <span><b>Subject</b> {{ complaint.email_subject }}</span>
-    <span><b>Status</b> {{ complaint.email_routing_status }}</span>
+    <span><b>Status</b> {{ complaint.email_routing_status|draft_status }}</span>
   </div>
-  <pre id="email-body" class="email-body">{{ complaint.email_preview }}</pre>
+  <pre id="email-body" class="email-body">{{ complaint.email_preview|draft_body }}</pre>
   <button class="button secondary" type="button" data-copy-email>Copy preview text</button>
 </section>
 {% endblock %}

@@ -27,14 +27,29 @@ class ConfigurationSafetyTests(unittest.TestCase):
         form = (ROOT / "templates" / "complaint_form.html").read_text(encoding="utf-8")
         detail = (ROOT / "templates" / "complaint_detail.html").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        for content in (form, detail, readme):
+        for content in (form, readme):
             with self.subTest(content=content[:40]):
-                self.assertIn("authorized CivicSense administrators", content)
+                self.assertIn("authorized civicsense administrators", content.lower())
                 self.assertNotIn("private to your account", content.lower())
                 self.assertNotIn("private account", content.lower())
-        self.assertIn("not automatically forwarded to any government department", form)
-        self.assertIn("has not been forwarded to a government department", detail)
+        self.assertIn('name="complaint_consent" value="yes" required', form)
+        self.assertNotIn("automatically forwarded", form)
+        self.assertNotIn("forwarded to a government department", detail)
+        self.assertNotIn("private to your account", detail.lower())
         self.assertIn("It is not automatically forwarded to a government department.", readme)
+
+    def test_removed_prompts_and_banners_stay_out_of_app_templates(self):
+        for path in (ROOT / "templates").glob("*.html"):
+            with self.subTest(page=path.name):
+                content = " ".join(path.read_text(encoding="utf-8").lower().split())
+                for phrase in (
+                    "government portal", "describe an english civic-service issue", "payment details",
+                    "public preview was not saved", "official decisions", "signed-in workflow",
+                    "automatically forwarded", "after you provide consent", "demonstration",
+                    "demo only", "fictional", "not sent", "no email has been sent",
+                    "no department has received", "preview_notice",
+                ):
+                    self.assertNotIn(phrase, content)
 
 
 if __name__ == "__main__":

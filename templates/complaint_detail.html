@@ -17,7 +17,6 @@
   </section>
   <section class="card">
     <h2>AI recommendation</h2>
-    <p class="transparency-note">CivicSense is not a government portal. These AI suggestions are not official decisions. This complaint may be accessed by authorized CivicSense administrators and has not been forwarded to a government department.</p>
     <p><b>Category</b><br>{{ complaint.category|replace('_',' ')|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.category_confidence * 100) }}%</span></p>
     <p><b>Predicted department</b><br>{{ complaint.department }} <span class="confidence-inline">{{ '%.1f'|format(complaint.department_confidence * 100) }}%</span></p>
     <p><b>Urgency</b><br>{{ complaint.urgency|title }} <span class="confidence-inline">{{ '%.1f'|format(complaint.urgency_confidence * 100) }}%</span></p>
@@ -41,10 +40,9 @@
     {% endif %}
   </section>
   <section class="card wide">
-    <h2>Demonstration email route</h2>
-    <p><b>Preview status:</b> {{ complaint.email_routing_status }}</p>
-    <p><b>Fictional recipient:</b> {{ complaint.email_recipient }}</p>
-    <p>{{ preview_notice }}</p>
+    <h2>Email draft</h2>
+    <p><b>Preview status:</b> {{ complaint.email_routing_status|draft_status }}</p>
+    <p><b>Recipient:</b> {{ complaint.email_recipient }}</p>
     <a class="button secondary" href="{{ url_for('complaint_email_preview', complaint_id=complaint.complaint_id) }}">Open email preview</a>
   </section>
 </div>
