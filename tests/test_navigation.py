@@ -28,6 +28,23 @@ class Controls(HTMLParser):
 
 
 class NavigationTests(unittest.TestCase):
+    def test_guest_registration_stays_in_page_content_only(self):
+        app = create_test_app(None, csrf=True)
+        self.addCleanup(self.dispose, app)
+        guest = app.test_client()
+        for path in ("/", "/login", "/register"):
+            with self.subTest(path=path):
+                page = guest.get(path)
+                self.assertEqual(page.status_code, 200)
+                html = page.get_data(as_text=True)
+                nav = re.search(r"<nav\b[^>]*>.*?</nav>", html, re.S)
+                self.assertIsNotNone(nav)
+                self.assertIn('href="/login"', nav.group())
+                self.assertNotIn('href="/register"', nav.group())
+                controls = Controls()
+                controls.feed(html)
+                self.assertEqual(controls.links.count("/register"), 0 if path == "/register" else 1)
+
     def test_real_forms_and_links(self):
         app = create_test_app(None, csrf=True)
         self.addCleanup(self.dispose, app)

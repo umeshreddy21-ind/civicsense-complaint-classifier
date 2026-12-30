@@ -18,7 +18,9 @@
           {% if current_user.is_admin %}<a href="{{ url_for('admin_dashboard') }}">Admin</a>{% else %}<a href="{{ url_for('dashboard') }}">My dashboard</a><a href="{{ url_for('history') }}">History</a>{% endif %}
           <a href="{{ url_for('profile') }}">Profile</a>
           <form class="inline-form" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-button" type="submit">Sign out</button></form>
-        {% else %}<a href="{{ url_for('login') }}">Sign in</a><a class="nav-cta" href="{{ url_for('register') }}">Create account</a>{% endif %}
+        {% else %}
+          <a href="{{ url_for('login') }}">Sign in</a>
+        {% endif %}
       {% endif %}
     </nav>
   </div></header>
